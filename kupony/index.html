@@ -1,513 +1,257 @@
+
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-8HRSFSGF0F"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-8HRSFSGF0F');
-</script>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>🧾 Lista Kuponów</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMA Contest 2026</title>
 <style>
-:root {
-  --bg:        #0A0A0F;
-  --surface:   #13131D;
-  --surface2:  #1C1C2E;
-  --border:    rgba(255,214,10,0.12);
-  --gold:      #FFD60A;
-  --gold-dim:  rgba(255,214,10,0.15);
-  --green:     #00E676;
-  --red:       #FF4B5C;
-  --yellow:    #F5A623;
-  --text:      #E8E8F0;
-  --muted:     #6B6B80;
-  --radius:    12px;
-  --radius-lg: 20px;
-}
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-
-body {
-  font-family: 'Inter', sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  min-height: 100vh;
-  min-height: 100dvh;
-  overflow-x: hidden;
-  max-width: 100%;
-}
-
-body::before {
-  content: '';
-  position: fixed;
-  top: -200px; left: 50%;
-  transform: translateX(-50%);
-  width: 100%; max-width: 800px; height: 600px;
-  background: radial-gradient(ellipse at center, rgba(255,214,10,0.06) 0%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* NAV */
-nav {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-  padding: 10px 16px;
-  background: rgba(10,10,15,0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-}
-nav a {
-  color: var(--muted); text-decoration: none;
-  font-size: 0.82rem; font-weight: 600;
-  padding: 7px 14px; border-radius: 8px;
-  transition: color 0.2s, background 0.2s;
-  white-space: nowrap;
-}
-nav a:hover { color: var(--gold); background: var(--gold-dim); }
-nav a.active { color: var(--gold); background: var(--gold-dim); }
-
-/* HERO */
-.hero {
-  text-align: center;
-  padding: 40px 20px 28px;
-  position: relative; z-index: 1;
-}
-.hero-eyebrow {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 0.75rem; font-weight: 600;
-  letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--gold); background: var(--gold-dim);
-  border: 1px solid var(--border);
-  padding: 5px 14px; border-radius: 999px; margin-bottom: 16px;
-}
-.hero-eyebrow .dot {
-  width: 6px; height: 6px;
-  background: var(--gold); border-radius: 50%;
-  animation: blink 2s ease-in-out infinite;
-}
-@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
-.hero h1 {
-  font-family: 'Rajdhani', sans-serif;
-  font-size: clamp(1.8rem, 5vw, 3rem);
-  font-weight: 700; letter-spacing: 0.02em; line-height: 1.1; color: #fff;
-}
-.hero h1 span { color: var(--gold); }
-
-/* CONTROLS */
-.controls {
-  display: flex; flex-wrap: wrap; align-items: center;
-  gap: 10px; max-width: 860px;
-  margin: 0 auto 28px; padding: 0 16px;
-  position: relative; z-index: 1;
-}
-.select-wrap { position: relative; }
-.select-wrap svg {
-  position: absolute; right: 10px; top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none; color: var(--muted);
-}
-select {
-  appearance: none; -webkit-appearance: none;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); color: var(--text);
-  font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 500;
-  padding: 10px 34px 10px 14px; max-width: 100%; cursor: pointer; outline: none;
-  transition: border-color 0.2s;
-}
-select:focus { border-color: rgba(255,214,10,0.5); }
-
-/* LOADER */
-#loader {
-  position: fixed; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  flex-direction: column; gap: 16px;
-  background: var(--bg); z-index: 9999;
-}
-#loader.hidden { display: none !important; }
-.loader-ring {
-  width: 48px; height: 48px; border-radius: 50%;
-  border: 3px solid var(--surface2);
-  border-top-color: var(--gold);
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-.loader-label { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.08em; }
-
-/* DATE GROUPS */
-.content {
-  max-width: 860px; margin: 0 auto 60px;
-  padding: 0 16px;
-  position: relative; z-index: 1;
-  display: flex; flex-direction: column; gap: 20px;
-}
-
-.date-group {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  opacity: 0; transform: translateY(12px);
-  animation: fadeUp 0.4s ease forwards;
-}
-@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
-
-.date-header {
-  display: flex; align-items: center; gap: 10px;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface2);
-  flex-wrap: wrap;
-}
-.date-label {
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 1rem; font-weight: 700; color: var(--gold);
-}
-.date-count {
-  margin-left: auto;
-  white-space: nowrap;
-  font-size: 0.75rem; color: var(--muted);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 999px; padding: 2px 10px;
-}
-
-/* TABLE inside group */
-.coupon-table {
-  width: 100%; border-collapse: collapse; table-layout: fixed;
-}
-.coupon-table th {
-  padding: 10px 20px;
-  font-size: 0.72rem; font-weight: 600;
-  letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--muted); text-align: left;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-.coupon-table th:nth-child(2) { text-align: center; width: 130px; }
-.coupon-table th:nth-child(3) { text-align: right; width: 120px; }
-
-.coupon-table td {
-  padding: 12px 20px;
-  font-size: 0.9rem;
-  border-bottom: 1px solid rgba(255,255,255,0.03);
-  vertical-align: middle;
-  overflow: hidden;
-}
-.coupon-table tr:last-child td { border-bottom: none; }
-.coupon-table tbody tr { transition: background 0.15s; }
-.coupon-table tbody tr:hover { background: var(--surface2); }
-
-.td-nick {
-  font-weight: 600; color: #fff;
-  display: flex; align-items: center; gap: 8px;
-  min-width: 0; max-width: 100%;
-}
-.nick-name {
-  min-width: 0; overflow: hidden;
-  text-overflow: ellipsis; white-space: nowrap;
-}
-.nick-avatar {
-  width: 28px; height: 28px; border-radius: 7px;
-  background: var(--surface2); border: 1px solid var(--border);
-  display: inline-flex; align-items: center; justify-content: center;
-  font-family: 'Rajdhani', sans-serif; font-size: 0.75rem;
-  font-weight: 700; color: var(--muted); flex-shrink: 0;
-}
-.td-points {
-  text-align: center;
-  white-space: nowrap;
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 1.05rem; font-weight: 700; color: var(--green);
-}
-.td-id {
-  display: block;
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 0.7rem; font-weight: 700;
-  color: var(--red);
-  letter-spacing: 0.02em;
-  margin-top: 2px;
-}
-.td-status { text-align: center; }
-.status-badge {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 0.72rem; font-weight: 700;
-  padding: 4px 10px; border-radius: 999px;
-  white-space: nowrap;
-}
-.status-badge.zaakceptowany { background: rgba(0,230,118,0.12); color: var(--green); }
-.status-badge.odrzucony { background: rgba(255,75,92,0.12); color: var(--red); }
-.status-badge.oczekuje { background: rgba(245,166,35,0.12); color: var(--yellow); }
-
-.td-link { text-align: right; }
-.open-btn {
-  padding: 6px 14px;
-  background: var(--gold); border: none;
-  border-radius: 8px; color: #000;
-  font-family: 'Inter', sans-serif;
-  font-size: 0.78rem; font-weight: 700;
-  cursor: pointer; transition: opacity 0.15s, transform 0.15s;
-  white-space: nowrap;
-}
-.open-btn:hover { opacity: 0.85; transform: scale(0.97); }
-
-/* EMPTY / ERROR */
-.state-box {
-  text-align: center; padding: 60px 20px;
-  overflow-wrap: anywhere;
-  color: var(--muted); position: relative; z-index: 1;
-}
-.state-box .icon { font-size: 2rem; margin-bottom: 10px; }
-
-@media (max-width: 500px) {
-  .hero { padding: 28px 16px 22px; }
-  nav { padding: 8px 6px; gap: 2px; }
-  nav a { flex: 1 1 auto; text-align: center; font-size: 0.74rem; padding: 7px 6px; }
-
-  .controls { padding: 0 12px; margin-bottom: 20px; }
-  .select-wrap { flex: 1 1 100%; min-width: 0; }
-  select { width: 100%; font-size: 16px; }
-
-  .content { padding: 0 10px; margin-bottom: 40px; gap: 14px; }
-  .date-header { padding: 12px 12px; }
-  .coupon-table th { padding: 9px 8px; font-size: 0.64rem; letter-spacing: 0.04em; }
-  .coupon-table td { padding: 10px 8px; }
-  .coupon-table th:first-child, .coupon-table td:first-child { padding-left: 12px; }
-  .coupon-table th:nth-child(2) { width: 84px; }
-  .coupon-table th:nth-child(3) { width: 84px; padding-right: 12px; }
-  .coupon-table td:last-child { padding-right: 12px; }
-  .td-points { font-size: 0.98rem; }
-  .open-btn { padding: 6px 10px; }
-  .nick-avatar { display: none; }
-  .td-nick { font-size: 0.85rem; }
-  .status-badge { font-size: 0.65rem; padding: 3px 7px; }
-}
+:root{--bg:#090e14;--panel:#121c27;--line:#283746;--green:#35d07f;--red:#ff626d;--muted:#91a1b1;--text:#edf3f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{text-align:center;padding:25px;background:#111b26;border-bottom:1px solid var(--line)}
+header h1{margin:0;color:var(--green)}
+header p{color:var(--muted)}
+nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:15px}
+button{border:0;border-radius:8px;padding:11px 15px;background:var(--green);color:#06140c;font-weight:bold;cursor:pointer}
+button.secondary{background:#1b2937;color:white;border:1px solid var(--line)}
+button.danger{background:#702d35;color:white}
+main{max-width:950px;margin:auto;padding:12px}
+.page{display:none}.page.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:15px}
+h2{margin-top:0}
+h3{color:var(--green)}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:#09121b;color:white;font:inherit}
+textarea{min-height:300px;resize:vertical;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.scorebox{background:#1b2937;padding:14px;border-radius:9px;text-align:center;color:var(--muted)}
+.scorebox strong{display:block;color:var(--green);font-size:25px;margin-top:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.player{display:flex;justify-content:space-between;align-items:center;padding:14px 5px;border-bottom:1px solid var(--line);gap:10px}
+.playername{cursor:pointer;font-weight:bold}
+.playername:hover{color:var(--green)}
+.points{color:var(--green);font-weight:bold;font-size:19px}
+.muted,.small{color:var(--muted)}
+.small{font-size:12px}
+.good{color:var(--green)}.bad{color:var(--red)}
+.result{background:#1b2937;padding:10px;border-radius:8px;margin:6px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:600px){main{padding:8px}.card{padding:13px}.grid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
-
-<div id="loader">
-  <div class="loader-ring"></div>
-  <div class="loader-label">Ładowanie kuponów…</div>
-</div>
-
+<header>
+<h1>MMA CONTEST 2026</h1>
+<p>Panel rozliczeń i ranking uczestników</p>
+</header>
 <nav>
-  <a href="/">🏆 Ranking</a>
-  <a href="/kalkulator/">📊 Kalkulator</a>
-  <a href="/kupony/" class="active">🧾 Kupony</a>
-  <a href="/archiwum/">📅 Archiwum</a>
+<button onclick="showPage('add')">+ Dodaj gracza</button>
+<button class="secondary" onclick="showPage('ranking')">Ranking</button>
+<button class="secondary" onclick="showPage('backup')">Baza danych</button>
 </nav>
-
-<div class="hero">
-  <div class="hero-eyebrow">
-    <span class="dot"></span>
-    Historia
-  </div>
-  <h1>Lista<br><span>Kuponów</span></h1>
+<main>
+<section id="add" class="page active">
+<div class="card">
+<h2 id="formTitle">Dodaj uczestnika</h2>
+<input type="hidden" id="editId">
+<label>Nick uczestnika</label>
+<input id="nickname" placeholder="Wpisz nick">
+<label>Wklej odpowiedzi 1–36</label>
+<textarea id="answers" placeholder="1.Tak&#10;2.Nie&#10;3.Tak&#10;...&#10;36.Tak"></textarea>
+<h3>Pytanie 37 – Main event</h3>
+<label>Punkty (0–3)</label>
+<input id="q37" type="number" min="0" max="3" value="0">
+<h3>Pytanie 38 – KSW</h3>
+<label>Punkty (0–7)</label>
+<input id="q38" type="number" min="0" max="7" value="0">
+<h3>Pytanie 39 – UFC</h3>
+<label>Punkty (0–8)</label>
+<input id="q39" type="number" min="0" max="8" value="0">
+<div class="actions">
+<button onclick="calculate()">Przelicz</button>
+<button onclick="savePlayer()">Zapisz uczestnika</button>
+<button class="secondary" onclick="clearForm()">Wyczyść</button>
 </div>
-
-<div class="controls">
-  <div class="select-wrap">
-    <select id="month-select">
-      <option value="grudzien2026">Grudzień 2026</option>
-      <option value="listopad">Listopad</option>
-      <option value="pazdziernik">Październik</option>
-      <option value="test">Wrzesień</option>
-      <option value="sierpien">Sierpień</option>
-      <option value="ms">MŚ 2026</option>
-      <option value="maj">Maj</option>
-      <option value="kwiecien">Kwiecień</option>
-      <option value="marzec">Marzec</option>
-      <option value="luty">Luty</option>
-      <option value="styczen">Styczeń</option>
-      <option value="grudzien">Grudzień</option>
-    </select>
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-      <path d="m6 9 6 6 6-6"/>
-    </svg>
-  </div>
+<div id="calculation"></div>
 </div>
-
-<div class="content" id="content"></div>
-
+</section>
+<section id="ranking" class="page">
+<div class="card">
+<div class="row"><h2>Ranking</h2><span id="playerCount" class="muted"></span></div>
+<div class="grid">
+<div class="scorebox">Uczestnicy<strong id="totalPlayers">0</strong></div>
+<div class="scorebox">Najlepszy wynik<strong id="bestScore">0</strong></div>
+<div class="scorebox">Średnia<strong id="averageScore">0</strong></div>
+</div>
+<div id="rankingList"></div>
+</div>
+</section>
+<section id="profile" class="page">
+<div class="card">
+<div class="row"><h2 id="profileName">Profil gracza</h2><button class="secondary" onclick="showPage('ranking')">← Ranking</button></div>
+<div id="profileContent"></div>
+<div class="actions">
+<button onclick="editCurrent()">Edytuj</button>
+<button class="danger" onclick="deleteCurrent()">Usuń</button>
+</div>
+</div>
+</section>
+<section id="backup" class="page">
+<div class="card">
+<h2>Baza danych</h2>
+<p class="muted">Dane zapisują się w pamięci przeglądarki na tym urządzeniu.</p>
+<div class="actions">
+<button onclick="exportData()">Eksportuj JSON</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">Importuj JSON</button>
+<input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
+</div>
+</div>
+</section>
+</main>
 <script>
-const CSV_URLS = {
-  grudzien2026: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRoIBVNGWKLpJ5SfXzL-_Ut9jpVBIs1pBiTRnQjORI1PiCeA5zIettmfN3K831LCLpKKAHKWAA7Jk90/pub?gid=112813408&single=true&output=csv",
-  listopad: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSGxVrpJvzDW8Ik25wFiJv7l_n8z8-ykQo3aoO7wuzDJr-JL9GKJel06KSEFpFiS66aMfFu_tSxmDTL/pub?gid=1685992768&single=true&output=csv" ,
-  pazdziernik: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTxsqKtPzZxvL31JMt0uFZ20vae127sIaEnDfRJHxNZpgPQa9tOsjWT2Fl2UfbRK7T2Jd6fSzfEtFMO/pub?gid=206253994&single=true&output=csv" ,
-  test: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSto-c8__lGgMDMn-Cwwp1Kpjloo4DzujF-0gTd8bHtsoTBiEh-HkpRUrHcHzZ8fnLrzB_znHTA6mwr/pub?gid=1557254303&single=true&output=csv",
-  sierpien: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQI5JLrHuFtVYE-3VS9zon6pxuO3KwIHo12i3rE6snJuQI4qgrgB8usKcrR8QPpf2Rqkw3Qe6kNQbR9/pub?output=csv",
-  ms: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ9dHJky9wnH-oCvpbDKn1VsagTZG1vcSPw42a0VsMzqso-aTnxjZzQTHQ3obqxVUR6LhDhbS97B9FS/pub?output=csv",
-  maj: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQg5KetOj1gI-RwW7c8jForGl7QHTA2EFBjar_7usr594aCldQIiNqzglkItznWYJBBX8lISZ_RK4yL/pub?output=csv",
-  kwiecien: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSH66B29eSQCx3n4azrAONb4DnOv80o0OLpyb3u2d8oRKATfJp6kOe7ONb3n0MEwjLoQobdaEQKbuQ5/pub?output=csv",
-  marzec: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTsopL8OBdIkFkCdGLo-_n8YewObXzEvVHQ9K0PXy3ANcxxJ2B6krxvxPPpHex66ut4Ut8hvARMzmh1/pub?output=csv",
-  luty: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQodqUqlWT0Ddd8ch_t3Jm7NzRmkrp_qyoP3KTz5gMw3exgx41WL7zcVrDvtQop7niDpeuyM57vaO9n/pub?output=csv",
-  styczen: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQqEDjk5U_Kmb9OWYXxvh5w-r3zFzSeruPQEHNOtvhlUFNb7y3bs9LH5doyNSQ3VIADACqs3pkSxLsO/pub?output=csv",
-  grudzien: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ9Zon74G75eqPkoElWkzBQuOTkG0zSL9bPzic_hdBZT3e0dMXnMBWAwCyu-tRpHxct203uZqQAoww0/pub?output=csv"
-};
+const KEY=["N","T","N","N","T","N","N","T","T","N","N","N","N","T","N","T","N","N","N","T","T","T","T","N","N","N","N","N","N","T","T","N","N","T","T","T"];
+let players=JSON.parse(localStorage.getItem("mmaContest2026")||"[]");
+let currentId=null,lastCalculation=null;
 
-const STATUS_LABEL = {
-  ZAAKCEPTOWANY: { text: 'Zaakceptowany', cls: 'zaakceptowany', icon: '🟢' },
-  ODRZUCONY:     { text: 'Odrzucony',     cls: 'odrzucony',     icon: '🔴' },
-  OCZEKUJE:      { text: 'Oczekuje',      cls: 'oczekuje',      icon: '🟡' },
-};
-
-function parseCSV(text) {
-  // Uwaga: NIE dzielimy tekstu po znakach nowej linii na starcie —
-  // pole w cudzysłowie (np. gdy ktoś wklei link z Enterem w środku
-  // komórki arkusza) może zawierać nowe linie, i takie naiwne dzielenie
-  // rozbijałoby jeden rekord na dwa uszkodzone wiersze.
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    const next = text[i + 1];
-
-    if (inQuotes) {
-      if (c === '"' && next === '"') { field += '"'; i++; }
-      else if (c === '"') { inQuotes = false; }
-      else { field += c; }
-    } else {
-      if (c === '"') { inQuotes = true; }
-      else if (c === ',') { row.push(field.trim()); field = ''; }
-      else if (c === '\r') { /* pomiń */ }
-      else if (c === '\n') { row.push(field.trim()); rows.push(row); row = []; field = ''; }
-      else { field += c; }
-    }
-  }
-  if (field.length > 0 || row.length > 0) { row.push(field.trim()); rows.push(row); }
-
-  return rows.filter(r => !(r.length === 1 && r[0] === ''));
+function persist(){localStorage.setItem("mmaContest2026",JSON.stringify(players))}
+function showPage(id){
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ if(id==="ranking")renderRanking();
 }
-
-async function loadCoupons(month) {
-  const url = CSV_URLS[month];
-  if (!url) return;
-  const loader = document.getElementById('loader');
-  const content = document.getElementById('content');
-  loader.classList.remove('hidden');
-  content.innerHTML = '';
-
-  try {
-    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'cachebust=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const txt = await res.text();
-    if (txt.startsWith('<')) throw new Error('Nie CSV');
-
-    const rows = parseCSV(txt);
-    if (rows.length < 2) throw new Error('Brak danych w arkuszu');
-
-    // Arkusz bota Mistrzostw Typerów ma dokładne nazwy kolumn:
-    // ID | DiscordID | Nick | Link | PunktyZadeklarowane | PunktyKoncowe | Status | Powod | Data | WeryfikującyID
-    const head = rows[0].map(h => h.toLowerCase().trim());
-    const iNick   = head.indexOf('nick');
-    const iPts    = head.indexOf('punktykoncowe');
-    const iDate   = head.indexOf('data');
-    const iLink   = head.indexOf('link');
-    const iStatus = head.indexOf('status');
-    const iId     = head.indexOf('id');
-
-    if (iNick === -1) throw new Error('Nie znaleziono kolumny "Nick" w arkuszu');
-    if (iPts === -1) throw new Error('Nie znaleziono kolumny "PunktyKoncowe" w arkuszu');
-    if (iDate === -1) throw new Error('Nie znaleziono kolumny "Data" w arkuszu');
-    if (iLink === -1) throw new Error('Nie znaleziono kolumny "Link" w arkuszu');
-    if (iStatus === -1) throw new Error('Nie znaleziono kolumny "Status" w arkuszu');
-
-    const byDate = {};
-    rows.slice(1).forEach(r => {
-      const status = (r[iStatus] || '').trim().toUpperCase();
-      if (status !== 'ZAAKCEPTOWANY') return; // pokazujemy tylko zatwierdzone kupony
-
-      const date = (r[iDate] || '—').trim();
-      if (!byDate[date]) byDate[date] = [];
-      byDate[date].push({
-        nick:   (r[iNick] || '').trim(),
-        points: parseFloat((r[iPts] || '0').replace(',', '.')) || 0,
-        link:   (r[iLink] || '#').trim(),
-        id:     iId !== -1 ? (r[iId] || '').trim() : '',
-        status,
-      });
-    });
-
-    const dates = Object.keys(byDate).sort((a, b) => {
-      const parse = s => { const [d,m,y] = s.split('.'); return new Date(`${y}-${m}-${d}`); };
-      return parse(b) - parse(a);
-    });
-
-    if (!dates.length) {
-      content.innerHTML = '<div class="state-box"><div class="icon">📭</div><div>Brak kuponów w tym miesiącu</div></div>';
-      return;
-    }
-
-    dates.forEach((date, gi) => {
-      const entries = byDate[date];
-      const group = document.createElement('div');
-      group.className = 'date-group';
-      group.style.animationDelay = `${gi * 0.07}s`;
-
-      const rows_html = entries.map(c => {
-        const initials = escapeHtml(c.nick.slice(0,2).toUpperCase());
-        return `<tr>
-          <td><div class="td-nick"><span class="nick-avatar">${initials}</span><span class="nick-name" title="${escapeHtml(c.nick)}">${escapeHtml(c.nick)}</span></div></td>
-          <td class="td-points">${Math.round(c.points)} pkt${c.id ? `<span class="td-id">#${c.id}</span>` : ''}</td>
-          <td class="td-link"><button class="open-btn" data-link="${escapeHtml(c.link)}">Otwórz</button></td>
-        </tr>`;
-      }).join('');
-
-      group.innerHTML = `
-        <div class="date-header">
-          <span>📅</span>
-          <span class="date-label">${escapeHtml(date)}</span>
-          <span class="date-count">${entries.length} kupon${entries.length === 1 ? '' : entries.length < 5 ? 'y' : 'ów'}</span>
-        </div>
-        <table class="coupon-table">
-          <thead><tr><th>Gracz</th><th>Punkty</th><th style="text-align:right">Kupon</th></tr></thead>
-          <tbody>${rows_html}</tbody>
-        </table>`;
-
-      content.appendChild(group);
-    });
-
-  } catch (err) {
-    console.error(err);
-    content.innerHTML = `<div class="state-box"><div class="icon">⚠️</div><div>Błąd ładowania danych</div><div style="font-size:0.8rem;margin-top:4px;color:var(--muted)">${escapeHtml(String(err.message))}</div></div>`;
-  } finally {
-    loader.classList.add('hidden');
-  }
+function normalize(v){
+ v=String(v).trim().toLowerCase();
+ if(["tak","t","yes","y","1"].includes(v))return "T";
+ if(["nie","n","no","0"].includes(v))return "N";
+ return null;
 }
-
-function escapeHtml(str) {
-  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+function parseAnswers(text){
+ const result={};
+ const re=/(?:^|\n)\s*(\d{1,2})\s*[.)\-:]?\s*(tak|nie|yes|no|t|n)\b/gi;
+ let m;
+ while((m=re.exec(text))!==null){
+  let n=Number(m[1]);
+  if(n>=1&&n<=36)result[n]=normalize(m[2]);
+ }
+ return result;
 }
-
-document.getElementById('content').addEventListener('click', e => {
-  const btn = e.target.closest('.open-btn');
-  if (!btn) return;
-  const url = btn.dataset.link || '';
-  if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
-});
-
-window.addEventListener('load', () => {
-  const sel = document.getElementById('month-select');
-  loadCoupons(sel.value);
-  sel.addEventListener('change', e => loadCoupons(e.target.value));
-});
+function number(id,max){
+ let v=Number(document.getElementById(id).value);
+ if(!Number.isFinite(v))v=0;
+ v=Math.max(0,Math.min(max,Math.floor(v)));
+ document.getElementById(id).value=v;
+ return v;
+}
+function calculate(){
+ let parsed=parseAnswers(document.getElementById("answers").value);
+ let correct=0,missing=[],details=[];
+ for(let i=1;i<=36;i++){
+  let a=parsed[i],ok=a===KEY[i-1];
+  if(!a)missing.push(i);
+  if(ok)correct++;
+  details.push({number:i,answer:a? (a==="T"?"TAK":"NIE"):"Brak",key:KEY[i-1]==="T"?"TAK":"NIE",correct:ok});
+ }
+ let q37=number("q37",3),q38=number("q38",7),q39=number("q39",8);
+ lastCalculation={correct,q37,q38,q39,total:correct+q37+q38+q39,details,missing};
+ document.getElementById("calculation").innerHTML=`
+ <h3>Wynik rozliczenia</h3>
+ <div class="grid">
+ <div class="scorebox">TAK/NIE<strong>${correct}/36</strong></div>
+ <div class="scorebox">Nazwiska<strong>${q37+q38+q39}/18</strong></div>
+ <div class="scorebox">Łącznie<strong>${lastCalculation.total}/54</strong></div>
+ </div>
+ <p class="muted">${missing.length?"Brak odpowiedzi: "+missing.join(", "):"Wszystkie odpowiedzi zostały odczytane."}</p>
+ <div class="actions"><button class="secondary" onclick="toggleDetails()">Pokaż szczegóły TAK/NIE</button></div>
+ <div id="answerDetails" style="display:none;margin-top:12px">
+ ${details.map(d=>`<div class="result">${d.number}. ${d.answer} — klucz: ${d.key} <b class="${d.correct?"good":"bad"}">${d.correct?"+1 pkt":d.answer==="Brak"?"BRAK":"0 pkt"}</b></div>`).join("")}
+ </div>`;
+}
+function toggleDetails(){
+ let el=document.getElementById("answerDetails");
+ if(el)el.style.display=el.style.display==="none"?"block":"none";
+}
+function savePlayer(){
+ let nick=document.getElementById("nickname").value.trim();
+ if(!nick){alert("Wpisz nick uczestnika.");return}
+ calculate();
+ let data={id:document.getElementById("editId").value||String(Date.now()),nick,answers:document.getElementById("answers").value,q37:lastCalculation.q37,q38:lastCalculation.q38,q39:lastCalculation.q39,correct:lastCalculation.correct,total:lastCalculation.total,details:lastCalculation.details,updated:new Date().toISOString()};
+ let index=players.findIndex(p=>p.id===data.id);
+ if(index>=0)players[index]=data;else players.push(data);
+ persist();clearForm();renderRanking();showPage("ranking");
+}
+function clearForm(){
+ ["editId","nickname","answers"].forEach(id=>document.getElementById(id).value="");
+ ["q37","q38","q39"].forEach(id=>document.getElementById(id).value=0);
+ document.getElementById("calculation").innerHTML="";
+ document.getElementById("formTitle").textContent="Dodaj uczestnika";
+ lastCalculation=null;
+}
+function renderRanking(){
+ players.sort((a,b)=>b.total-a.total||a.nick.localeCompare(b.nick,"pl"));
+ document.getElementById("totalPlayers").textContent=players.length;
+ document.getElementById("playerCount").textContent=players.length+" graczy";
+ document.getElementById("bestScore").textContent=players.length?players[0].total:0;
+ document.getElementById("averageScore").textContent=players.length?(players.reduce((s,p)=>s+p.total,0)/players.length).toFixed(1):0;
+ document.getElementById("rankingList").innerHTML=players.length?players.map((p,i)=>`
+ <div class="player">
+ <div><span class="muted">#${i+1}</span> <span class="playername" onclick="openProfile('${p.id}')">${escapeHtml(p.nick)}</span></div>
+ <div class="points">${p.total}/54 pkt</div>
+ </div>`).join(""):"<p class='muted'>Brak uczestników. Dodaj pierwszego gracza.</p>";
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function openProfile(id){
+ currentId=id;
+ let p=players.find(x=>x.id===id);if(!p)return;
+ document.getElementById("profileName").textContent=p.nick;
+ document.getElementById("profileContent").innerHTML=`
+ <div class="grid">
+ <div class="scorebox">Łącznie<strong>${p.total}/54</strong></div>
+ <div class="scorebox">TAK/NIE<strong>${p.correct}/36</strong></div>
+ <div class="scorebox">Nazwiska<strong>${p.q37+p.q38+p.q39}/18</strong></div>
+ </div>
+ <h3>Szczegółowa punktacja</h3>
+ <div class="result">Pytanie 37: <b>${p.q37}/3 pkt</b></div>
+ <div class="result">KSW: <b>${p.q38}/7 pkt</b></div>
+ <div class="result">UFC: <b>${p.q39}/8 pkt</b></div>
+ <h3>Odpowiedzi TAK/NIE</h3>
+ ${(p.details||[]).map(d=>`<div class="result">${d.number}. ${d.answer} — klucz: ${d.key} <b class="${d.correct?"good":"bad"}">${d.correct?"+1 pkt":d.answer==="Brak"?"BRAK":"0 pkt"}</b></div>`).join("")}`;
+ showPage("profile");
+}
+function editCurrent(){
+ let p=players.find(x=>x.id===currentId);if(!p)return;
+ document.getElementById("editId").value=p.id;
+ document.getElementById("nickname").value=p.nick;
+ document.getElementById("answers").value=p.answers;
+ document.getElementById("q37").value=p.q37;
+ document.getElementById("q38").value=p.q38;
+ document.getElementById("q39").value=p.q39;
+ document.getElementById("formTitle").textContent="Edytuj uczestnika";
+ showPage("add");
+}
+function deleteCurrent(){
+ if(!confirm("Na pewno usunąć tego uczestnika?"))return;
+ players=players.filter(p=>p.id!==currentId);
+ persist();showPage("ranking");
+}
+function exportData(){
+ let blob=new Blob([JSON.stringify(players,null,2)],{type:"application/json"});
+ let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mma-contest-2026-backup.json";a.click();URL.revokeObjectURL(a.href);
+}
+function importData(event){
+ let file=event.target.files[0];if(!file)return;
+ let reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   let data=JSON.parse(reader.result);
+   if(!Array.isArray(data))throw new Error();
+   if(!confirm("Import zastąpi obecną bazę. Kontynuować?"))return;
+   players=data;persist();renderRanking();alert("Baza zaimportowana.");
+  }catch(e){alert("Nieprawidłowy plik JSON.");}
+ };
+ reader.readAsText(file);event.target.value="";
+}
+renderRanking();
 </script>
 </body>
 </html>
