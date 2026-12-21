@@ -1,436 +1,361 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="pl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MMA Contest 2026 — Panel rozliczeń</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMA Contest 2026</title>
 <style>
-:root{color-scheme:dark;--bg:#0b0d10;--panel:#14181e;--panel2:#1b2129;--line:#2a323d;--text:#f2f4f7;--muted:#9ba6b3;--gold:#e4b64d;--green:#42c58a;--red:#ed6b6b}
+:root{--bg:#090e14;--panel:#121c27;--line:#283746;--green:#35d07f;--red:#ff626d;--yellow:#f4c95d;--muted:#91a1b1;--text:#edf3f8}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top,#18202a 0,#0b0d10 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
-.wrap{max-width:1120px;margin:auto;padding:28px 18px 60px}
-.header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:24px}
-.brand{display:flex;align-items:center;gap:13px}
-.mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#f3cf72,#a97519);display:grid;place-items:center;color:#15110a;font-weight:1000;font-size:20px}
-.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:800}
-.header h1{font-size:clamp(22px,4vw,32px);margin:0;letter-spacing:-.7px}
-.tag{border:1px solid #67532b;color:var(--gold);border-radius:999px;padding:6px 11px;font-size:12px;white-space:nowrap}
-.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}
-.card{background:linear-gradient(180deg,#171c23,#12161c);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 35px #0003}
-.card h2{font-size:18px;margin:0 0 5px}
-.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
-label{display:block;color:#cbd2da;font-size:13px;font-weight:650;margin:13px 0 7px}
-input,textarea{width:100%;background:#0d1116;border:1px solid #303a46;color:var(--text);border-radius:10px;padding:12px 13px;font:inherit;outline:none}
-input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #e4b64d20}
-textarea{min-height:290px;resize:vertical;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
-button{border:0;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer;font:inherit;transition:.15s}
-button:hover{filter:brightness(1.1);transform:translateY(-1px)}
-.primary{background:linear-gradient(135deg,#f0ca6c,#c18a2c);color:#17120a;width:100%;margin-top:15px}
-.secondary{background:#252e39;color:#e5eaf0;border:1px solid #35404d}
-.danger{background:#3a2023;color:#ffaaaa;border:1px solid #613237}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.hint{font-size:12px;color:var(--muted);margin-top:9px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:17px}
-.stat{background:#0e1319;border:1px solid var(--line);border-radius:12px;padding:12px}
-.stat b{font-size:24px;display:block;color:var(--gold)}
-.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
-.result{display:none;margin-top:15px;border:1px solid #3b654f;background:#10251c;border-radius:12px;padding:14px}
-.result strong{color:var(--green);font-size:24px}
-.result small{display:block;color:#b5c8bd}
-.table-wrap{overflow:auto}
-table{width:100%;border-collapse:collapse;min-width:450px}
-th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}
-th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
-td{font-size:14px}
-td.points{color:var(--gold);font-weight:900;text-align:right}
-.rank{color:var(--muted);width:35px}
-.empty{text-align:center;color:var(--muted);padding:28px 8px}
-.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 12px}
-.section-title h2{font-size:18px;margin:0}
-.pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 8px}
-.details{margin-top:13px;color:var(--muted);font-size:12px;line-height:1.7}
-.details summary{cursor:pointer;color:#d4dbe3;font-weight:700}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#202a34;border:1px solid #455363;padding:10px 15px;border-radius:10px;display:none;box-shadow:0 8px 30px #0008;z-index:5}
-.linkbtn{padding:0;background:none;color:var(--text);font-weight:700}
-@media(max-width:800px){.grid{grid-template-columns:1fr}.header{align-items:flex-start}.stats{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:430px){.wrap{padding:18px 12px 40px}.card{padding:15px}.tag{display:none}.stats{gap:6px}.stat{padding:9px}.stat b{font-size:20px}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{text-align:center;padding:24px;background:#111b26;border-bottom:1px solid var(--line)}
+header h1{margin:0;color:var(--green)}
+header p{color:var(--muted);margin-bottom:0}
+nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:15px}
+button{border:0;border-radius:8px;padding:11px 15px;background:var(--green);color:#06140c;font-weight:bold;cursor:pointer}
+button.secondary{background:#1b2937;color:white;border:1px solid var(--line)}
+button.danger{background:#702d35;color:white}
+main{max-width:1000px;margin:auto;padding:12px}
+.page{display:none}.page.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:15px}
+h2{margin-top:0}h3{color:var(--green)}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+input,textarea,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#09121b;color:white;font:inherit}
+textarea{min-height:290px;resize:vertical;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.scorebox{background:#1b2937;padding:14px;border-radius:9px;text-align:center;color:var(--muted)}
+.scorebox strong{display:block;color:var(--green);font-size:25px;margin-top:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.player{display:flex;justify-content:space-between;align-items:center;padding:14px 5px;border-bottom:1px solid var(--line);gap:10px}
+.playername{cursor:pointer;font-weight:bold}.playername:hover{color:var(--green)}
+.points{color:var(--green);font-weight:bold;font-size:19px}
+.muted,.small{color:var(--muted)}.small{font-size:12px}
+.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}
+.result{background:#1b2937;padding:11px;border-radius:8px;margin:7px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.match{display:grid;grid-template-columns:1fr 130px 70px;gap:8px;align-items:center;margin:7px 0}
+.match input{padding:9px}
+.badge{font-size:12px;padding:5px 8px;border-radius:6px;background:#253747}
+.pending{border:1px solid #8a6c2a}
+@media(max-width:600px){main{padding:8px}.card{padding:13px}.grid{grid-template-columns:1fr 1fr}.match{grid-template-columns:1fr 95px 55px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="header">
-    <div class="brand"><div class="mark">MMA</div><div><div class="eyebrow">PANEL ADMINISTRATORA</div><h1>Contest 2026</h1></div></div>
-    <div class="tag">● SYSTEM ROZLICZEŃ</div>
-  </header>
+<header>
+<h1>MMA CONTEST 2026</h1>
+<p>Automatyczne rozliczanie uczestników</p>
+</header>
+<nav>
+<button onclick="showPage('add')">+ Dodaj gracza</button>
+<button class="secondary" onclick="showPage('ranking')">Ranking</button>
+<button class="secondary" onclick="showPage('backup')">Baza danych</button>
+</nav>
+<main>
 
-  <div class="grid">
-    <section class="card">
-      <h2>Dodaj uczestnika</h2>
-      <p class="sub">Wpisz nick i wklej odpowiedzi z Discorda.</p>
-      <label for="nickname">Nick uczestnika</label>
-      <input id="nickname" placeholder="np. jasi4a" maxlength="60">
-      <label for="answers">Odpowiedzi (1–39)</label>
-      <textarea id="answers" spellcheck="false" placeholder="1. TAK
-2. NIE
-3. TAK
-...
-37. Topuria vs Gaethje
-38. De Fries, Leśko, Kuberski...
-39. Van, Yan, Volkanovski..."></textarea>
-      <button class="primary" id="scoreBtn">OBLICZ I ZAPISZ WYNIK</button>
-      <div class="hint">Możesz wkleić odpowiedzi w takim samym formacie jak wiadomości na Discordzie. Dane zapisują się lokalnie w tej przeglądarce.</div>
-      <div class="result" id="result"></div>
-      <details class="details">
-        <summary>Jak naliczane są punkty?</summary>
-        <p>1–36: po 1 pkt za prawidłowe TAK/NIE. Pytanie 37: 1 pkt za jednego zawodnika z pary Topuria–Gaethje, 3 pkt za obu. Pytania 38–39: po 1 pkt za każdego prawidłowo wskazanego mistrza odpowiedniej organizacji.</p>
-        <p>Maksymalny wynik: 54 pkt. System rozpoznaje imiona, nazwiska, skróty, pseudonimy, brak polskich znaków i drobne literówki.</p>
-      </details>
-    </section>
-
-    <section class="card">
-      <h2>Ranking uczestników</h2>
-      <p class="sub">Wyniki zapisane na tym urządzeniu.</p>
-      <div class="stats">
-        <div class="stat"><b id="count">0</b><span>Uczestników</span></div>
-        <div class="stat"><b id="best">—</b><span>Najlepszy wynik</span></div>
-        <div class="stat"><b id="average">—</b><span>Średnia punktów</span></div>
-      </div>
-      <div class="table-wrap">
-        <table><thead><tr><th>#</th><th>Nick</th><th style="text-align:right">Punkty</th><th></th></tr></thead><tbody id="ranking"><tr><td colspan="4" class="empty">Brak zapisanych wyników.</td></tr></tbody></table>
-      </div>
-      <div class="actions">
-        <button class="secondary" id="csvBtn">Eksport CSV</button>
-        <button class="secondary" id="jsonBtn">Kopia JSON</button>
-        <button class="danger" id="clearBtn">Wyczyść ranking</button>
-      </div>
-      <div class="hint">Kliknij nick na liście, aby zobaczyć szczegóły. Usuwanie i ponowne dodanie uczestnika pozwala poprawić jego wynik.</div>
-    </section>
-  </div>
-
-  <section class="card" style="margin-top:18px">
-    <div class="section-title"><h2>Ostatnio rozliczony uczestnik</h2><span class="pill" id="lastStatus">OCZEKUJE</span></div>
-    <div id="lastDetails" class="empty">Po rozliczeniu pojawi się tutaj podsumowanie punktów.</div>
-  </section>
+<section id="add" class="page active">
+<div class="card">
+<h2 id="formTitle">Dodaj uczestnika</h2>
+<input type="hidden" id="editId">
+<label>Nick uczestnika</label>
+<input id="nickname" placeholder="Wpisz nick gracza">
+<label>Wklej wszystkie odpowiedzi uczestnika</label>
+<textarea id="answers" placeholder="1. Tak&#10;2. Nie&#10;...&#10;37. Topuria vs Gaethje&#10;38. De Fries, Leśko...&#10;39. Van, Yan..."></textarea>
+<div class="actions">
+<button onclick="calculate()">Przelicz i pokaż podgląd</button>
+<button class="secondary" onclick="clearForm()">Wyczyść</button>
 </div>
-<div class="toast" id="toast"></div>
+<div id="calculation"></div>
+<div id="nameReview"></div>
+<div class="actions" id="saveArea" style="display:none">
+<button onclick="savePlayer()">Zapisz uczestnika</button>
+</div>
+</div>
+</section>
+
+<section id="ranking" class="page">
+<div class="card">
+<div class="row"><h2>Ranking</h2><span id="playerCount" class="muted"></span></div>
+<div class="grid">
+<div class="scorebox">Uczestnicy<strong id="totalPlayers">0</strong></div>
+<div class="scorebox">Najlepszy wynik<strong id="bestScore">0</strong></div>
+<div class="scorebox">Średnia<strong id="averageScore">0</strong></div>
+</div>
+<div id="rankingList"></div>
+</div>
+</section>
+
+<section id="profile" class="page">
+<div class="card">
+<div class="row"><h2 id="profileName">Profil gracza</h2><button class="secondary" onclick="showPage('ranking')">← Ranking</button></div>
+<div id="profileContent"></div>
+<div class="actions">
+<button onclick="editCurrent()">Edytuj</button>
+<button class="danger" onclick="deleteCurrent()">Usuń</button>
+</div>
+</div>
+</section>
+
+<section id="backup" class="page">
+<div class="card">
+<h2>Baza danych</h2>
+<p class="muted">Dane zapisują się w pamięci przeglądarki na tym urządzeniu.</p>
+<div class="actions">
+<button onclick="exportData()">Eksportuj JSON</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">Importuj JSON</button>
+<input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
+</div>
+</div>
+</section>
+</main>
 
 <script>
-const YESNO = [
-'N','Y','N','N','Y','N','N','Y','Y','N','N','N','N','Y','N','Y','N','N','N','Y','Y','Y','Y','N','N','N','N','N','N','Y','Y','N','N','Y','Y','Y'
+// KLUCZ ODPOWIEDZI: TAK/NIE
+const KEY=["N","T","N","N","T","N","N","T","T","N","N","N","N","T","N","T","N","N","N","T","T","T","T","N","N","N","N","N","N","T","T","N","N","T","T","T"];
+
+// KLUC NAZWISK
+const KSW=[
+ {name:"Phil De Fries",aliases:["de fries","phil de fries","fries"]},
+ {name:"Rafał Leśko",aliases:["lesko","rafał lesko","rafal lesko"]},
+ {name:"Michał Kuberski",aliases:["kuberski","michal kuberski","paweł kuberski"]},
+ {name:"Adrian Bartosiński",aliases:["bartosinski","bartos","adrian bartosinski","bartosiński"]},
+ {name:"Patryk Held",aliases:["held","patryk held"]},
+ {name:"Robert Ruchała",aliases:["ruchala","robert ruchala"]},
+ {name:"Yakymenko",aliases:["yakymenko","yakimenko","yakymenko"] }
 ];
-
-// Aliasów można dopisywać więcej, jeśli uczestnicy używają innych zapisów.
-const KSW = [
-  ['de fries','phil de fries','phil','fries'],
-  ['lesko','leszko','rafal lesko'],
-  ['kuberski','pawel kuberski','pawel'],
-  ['bartosinski','adrian bartosinski','adrian'],
-  ['held','marcin held','marcin'],
-  ['kaczmarczyk','patryk kaczmarczyk','patryk'],
-  ['yakymenko','yakimenko','yakymenko']
+const UFC=[
+ {name:"Joshua Van",aliases:["van","joshua van"]},
+ {name:"Petr Yan",aliases:["yan","petr yan"]},
+ {name:"Alexander Volkanovski",aliases:["volkanovski","volkanowski","volkanovski","volkanowski","alexander volkanovski"]},
+ {name:"Justin Gaethje",aliases:["gaethje","gejci","justin gaethje"]},
+ {name:"Islam Makhachev",aliases:["makhachev","makachev","islam makhachev","islam makachev"]},
+ {name:"Sean Strickland",aliases:["strickland","sean strickland"]},
+ {name:"Carlos Ulberg",aliases:["ulberg","carlos ulberg"]},
+ {name:"Ciryl Gane",aliases:["gane","ciryl gane"]}
 ];
+const MAIN=["ilia topuria","justin gaethje"];
 
-const UFC = [
-  ['van','joshua van','josh van'],
-  ['yan','petr yan'],
-  ['volkanovski','alexander volkanovski','alex volkanovski','volka'],
-  ['gaethje','justin gaethje','justin','geathje'],
-  ['makhachev','islam makhachev','islam'],
-  ['strickland','sean strickland','sean'],
-  ['ulberg','carlos ulberg','carlos'],
-  ['gane','ciryl gane','ciryl']
-];
+let players=JSON.parse(localStorage.getItem("mmaContest2026")||"[]");
+let currentId=null,lastCalculation=null;
 
-const KEY37 = [
-  ['topuria','ilia topuria','ilia'],
-  ['gaethje','geathje','justin gaethje','justin']
-];
-
-let entries = [];
-try {
-  const saved = localStorage.getItem('mmaContest2026');
-  entries = saved ? JSON.parse(saved) : [
-    {nick:'jasi4a',base:18,p37:0,p38:3,p39:1,total:22,correct:[],mainHits:0,raw:''},
-    {nick:'bystryzawodnik',base:17,p37:0,p38:3,p39:1,total:21,correct:[],mainHits:0,raw:''}
-  ];
-  if (!Array.isArray(entries)) entries = [];
-  if (!saved) localStorage.setItem('mmaContest2026',JSON.stringify(entries));
-} catch(e) {
-  entries = [];
+function persist(){localStorage.setItem("mmaContest2026",JSON.stringify(players))}
+function showPage(id){
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ if(id==="ranking")renderRanking();
 }
-
-const $ = id => document.getElementById(id);
-
-function norm(s) {
-  return (s || '')
-    .toLocaleLowerCase('pl')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'')
-    .replace(/ł/g,'l')
-    .replace(/[^a-z0-9]+/g,' ')
-    .trim();
+function norm(s){
+ return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+ .replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 }
-
-function levenshtein(a,b) {
-  const dp = Array.from({length:a.length+1},(_,i)=>
-    Array.from({length:b.length+1},(_,j)=>
-      i===0 ? j : j===0 ? i : 0
-    )
-  );
-  for(let i=1;i<=a.length;i++) {
-    for(let j=1;j<=b.length;j++) {
-      dp[i][j] = Math.min(
-        dp[i-1][j]+1,
-        dp[i][j-1]+1,
-        dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1)
-      );
-    }
+function levenshtein(a,b){
+ let d=Array.from({length:a.length+1},(_,i)=>[i]);
+ for(let j=1;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+ d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return d[a.length][b.length];
+}
+function similarity(a,b){
+ if(a===b)return 1;
+ return 1-levenshtein(a,b)/Math.max(a.length,b.length,1);
+}
+function findName(input,list){
+ let value=norm(input);
+ if(!value)return null;
+ let best=null,score=0;
+ for(let p of list){
+  for(let alias of [p.name,...p.aliases]){
+   let a=norm(alias);
+   let s=similarity(value,a);
+   if(value.includes(a)||a.includes(value))s=Math.max(s,Math.min(value.length,a.length)/Math.max(value.length,a.length));
+   if(s>score){score=s;best=p}
   }
-  return dp[a.length][b.length];
+ }
+ return score>=0.76?{player:best,score}:null;
 }
-
-function fuzzyToken(a,b) {
-  if(a===b) return true;
-  // Krótkie nazwiska/imiona są dopasowywane tylko dokładnie,
-  // żeby np. Van nie dawał punktu za Yan.
-  if(Math.min(a.length,b.length)<5) return false;
-  const distance=levenshtein(a,b);
-  if(Math.min(a.length,b.length)>=8) return distance<=2;
-  return distance<=1;
+function parseAnswers(text){
+ let answers={};
+ let re=/(?:^|\n)\s*(\d{1,2})\s*[.)\-:]?\s*(tak|nie|yes|no|t|n)\b/gi,m;
+ while((m=re.exec(text))!==null){
+  let n=+m[1];if(n>=1&&n<=36)answers[n]=m[2].toLowerCase();
+ }
+ return answers;
 }
-
-function hasName(text,aliases) {
-  const normalized=norm(text);
-  const words=normalized.split(' ').filter(Boolean);
-
-  for(const alias of aliases) {
-    const name=norm(alias);
-    if(!name) continue;
-
-    if((' '+normalized+' ').includes(' '+name+' ')) return true;
-
-    const aliasWords=name.split(' ');
-
-    if(aliasWords.length===1) {
-      if(words.some(word=>fuzzyToken(word,name))) return true;
-    } else {
-      for(let i=0;i<=words.length-aliasWords.length;i++) {
-        const match=aliasWords.every((word,j)=>fuzzyToken(words[i+j],word));
-        if(match) return true;
-      }
-    }
+function parseSections(text){
+ let lines=text.split(/\r?\n/);
+ let section=0,answers={37:[],38:[],39:[]};
+ for(let line of lines){
+  let s=norm(line);
+  if(/\b37\b/.test(s)||s.includes("main event"))section=37;
+  if(/\b38\b/.test(s)||s.includes("ksw"))section=38;
+  if(/\b39\b/.test(s)||s.includes("ufc"))section=39;
+  if(section && !/^\d{1,2}\s*[.)\-:]?\s*(tak|nie|yes|no|t|n)\b/i.test(line)){
+   let cleaned=line.replace(/^\s*\d{1,2}\s*[.)\-:]?\s*/,"").replace(/^[^:]+:\s*/,"");
+   if(cleaned.trim() && !/^(pytanie|main event|ksw|ufc)/i.test(cleaned.trim()))answers[section].push(cleaned.trim());
   }
-  return false;
+ }
+ // Fallback: rozpoznawanie nazwisk w całym tekście
+ return answers;
 }
-
-function parseNumbered(text) {
-  const lines=text.replace(/\r/g,'').split('\n');
-  const map={};
-  let current=0;
-
-  for(const line of lines) {
-    const m=line.match(/^\s*(\d{1,2})\s*[.)\-:]\s*(.*)$/);
-    if(m) {
-      current=Number(m[1]);
-      map[current]=m[2]||'';
-    } else if(current && current>=37 && line.trim()) {
-      map[current]+=' '+line.trim();
-    }
-  }
-  return map;
+function extractNames(text){
+ let lines=text.split(/\r?\n/);
+ let section=0,out={37:[],38:[],39:[]};
+ for(let line of lines){
+  let s=norm(line);
+  if(/(^|\s)37(\s|$)/.test(s)||s.includes("main event")){section=37;continue}
+  if(/(^|\s)38(\s|$)/.test(s)||s.includes("ksw")){section=38;continue}
+  if(/(^|\s)39(\s|$)/.test(s)||s.includes("ufc")){section=39;continue}
+  if(!section)continue;
+  let cleaned=line.replace(/^\s*\d{1,2}\s*[.)\-:]?\s*/,"").trim();
+  if(!cleaned)continue;
+  if(/^(pytanie|main event|ksw|ufc)/i.test(cleaned))continue;
+  cleaned=cleaned.replace(/^[^:]{1,30}:\s*/,"");
+  if(cleaned)out[section].push(cleaned);
+ }
+ return out;
 }
-
-function yn(value) {
-  const s=norm(value);
-  if(/\b(tak|yes)\b/.test(s)) return 'Y';
-  if(/\b(nie|no)\b/.test(s)) return 'N';
-  return null;
+function evaluateNames(entries,list){
+ let used=new Set(),results=[];
+ for(let raw of entries){
+  let found=findName(raw,list);
+  if(!found){results.push({raw,point:0,status:"unknown"});continue}
+  let idx=list.indexOf(found.player);
+  if(used.has(idx)){results.push({raw,point:0,status:"duplicate",matched:found.player.name});continue}
+  used.add(idx);
+  results.push({raw,point:1,status:"correct",matched:found.player.name});
+ }
+ return results;
 }
-
-function championScore(key,txt) {
-  return key.reduce((sum,aliases)=>
-    sum+(hasName(txt,aliases)?1:0),0
-  );
+function calculate(){
+ let text=document.getElementById("answers").value;
+ let parsed=parseAnswers(text),missing=[],correct=0,details=[];
+ for(let i=1;i<=36;i++){
+  let a=parsed[i],v=a==="tak"||a==="yes"||a==="t"?"T":a==="nie"||a==="no"||a==="n"?"N":null;
+  let ok=v===KEY[i-1]&&!!v;
+  if(!v)missing.push(i);
+  if(ok)correct++;
+  details.push({number:i,answer:v?(v==="T"?"TAK":"NIE"):"Brak",key:KEY[i-1]==="T"?"TAK":"NIE",correct:ok});
+ }
+ let names=extractNames(text);
+ let ksw=evaluateNames(names[38],KSW),ufc=evaluateNames(names[39],UFC);
+ let mainText=norm(names[37].join(" "));
+ let mainHits=MAIN.filter(n=>mainText.includes(n));
+ let q37=mainHits.length===2?3:mainHits.length===1?1:0;
+ let totalKsw=ksw.reduce((s,x)=>s+x.point,0);
+ let totalUfc=ufc.reduce((s,x)=>s+x.point,0);
+ lastCalculation={correct,q37,q38:totalKsw,q39:totalUfc,total:correct+q37+totalKsw+totalUfc,details,missing,ksw,ufc,mainHits};
+ document.getElementById("calculation").innerHTML=`
+ <h3>Wynik</h3><div class="grid">
+ <div class="scorebox">TAK/NIE<strong>${correct}/36</strong></div>
+ <div class="scorebox">Nazwiska<strong>${q37+totalKsw+totalUfc}/18</strong></div>
+ <div class="scorebox">Łącznie<strong>${lastCalculation.total}/54</strong></div></div>
+ <p class="muted">${missing.length?"Brak odpowiedzi: "+missing.join(", "):"Odczytano wszystkie odpowiedzi TAK/NIE."}</p>
+ <h3>Pytanie 37</h3><div class="result">${mainHits.length} trafionych zawodników — <b>${q37}/3 pkt</b></div>
+ <h3>TAK/NIE – szczegóły</h3><button class="secondary" onclick="toggleDetails()">Pokaż / ukryj odpowiedzi</button>
+ <div id="answerDetails" style="display:none">${details.map(d=>`<div class="result">${d.number}. ${d.answer} — klucz: ${d.key} <b class="${d.correct?"good":"bad"}">${d.correct?"+1 pkt":d.answer==="Brak"?"BRAK":"0 pkt"}</b></div>`).join("")}</div>`;
+ document.getElementById("nameReview").innerHTML=`
+ <h3>KSW – ${totalKsw}/7 pkt</h3>
+ ${renderNameResults(ksw,38)}
+ <h3>UFC – ${totalUfc}/8 pkt</h3>
+ ${renderNameResults(ufc,39)}
+ <p class="small">Wyniki są dopasowywane automatycznie. Sprawdź pozycje oznaczone jako nierozpoznane lub powtórzone przed zapisem.</p>`;
+ document.getElementById("saveArea").style.display="flex";
 }
-
-function scoreEntry(nick,raw) {
-  const ans=parseNumbered(raw);
-  let base=0;
-  const correct=[];
-
-  for(let i=1;i<=36;i++) {
-    const got=yn(ans[i]||'');
-    if(got===YESNO[i-1]) {
-      base++;
-      correct.push(i);
-    }
-  }
-
-  const q37=ans[37]||'';
-  const mainHits=KEY37.filter(aliases=>hasName(q37,aliases)).length;
-  const p37=mainHits===2?3:mainHits===1?1:0;
-
-  const p38=championScore(KSW,ans[38]||'');
-  const p39=championScore(UFC,ans[39]||'');
-  const total=base+p37+p38+p39;
-
-  return {
-    nick,raw,base,p37,p38,p39,total,correct,mainHits,
-    missing:Array.from({length:39},(_,i)=>i+1).filter(i=>!ans[i])
-  };
+function renderNameResults(results,section){
+ if(!results.length)return '<p class="warn">Nie znaleziono nazwisk w tej sekcji. Sprawdź format wklejonych odpowiedzi.</p>';
+ return results.map((r,i)=>`
+ <div class="result ${r.status!=="correct"?"pending":""}">
+ <div class="row"><div><b>${escapeHtml(r.raw)}</b><div class="small">${r.status==="correct"?"Rozpoznano: "+r.matched:r.status==="duplicate"?"Powtórzone nazwisko: "+r.matched:"Nie rozpoznano – sprawdź ręcznie"}</div></div>
+ <select id="override_${section}_${i}" onchange="overrideName(${section},${i},this.value)">
+ <option value="auto" ${r.status==="correct"?"selected":""}>Automatycznie (${r.point} pkt)</option>
+ <option value="1">Zalicz – 1 pkt</option>
+ <option value="0">Nie zaliczaj – 0 pkt</option>
+ </select></div></div>`).join("");
 }
-
-function save() {
-  localStorage.setItem('mmaContest2026',JSON.stringify(entries));
-  render();
+function overrideName(section,i,value){
+ let arr=section===38?lastCalculation.ksw:lastCalculation.ufc;
+ arr[i].override=value==="auto"?null:Number(value);
+ arr[i].point=value==="auto"?(arr[i].status==="correct"?1:0):Number(value);
+ recalcTotal();
 }
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g,c=>({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[c]));
+function recalcTotal(){
+ let c=lastCalculation;
+ c.q38=c.ksw.reduce((s,x)=>s+x.point,0);
+ c.q39=c.ufc.reduce((s,x)=>s+x.point,0);
+ c.total=c.correct+c.q37+c.q38+c.q39;
+ let boxes=document.querySelectorAll("#calculation .scorebox strong");
+ if(boxes.length===3){boxes[1].textContent=(c.q37+c.q38+c.q39)+"/18";boxes[2].textContent=c.total+"/54"}
+ document.querySelector("#nameReview h3").textContent="KSW – "+c.q38+"/7 pkt";
+ document.querySelectorAll("#nameReview h3")[1].textContent="UFC – "+c.q39+"/8 pkt";
 }
-
-function render() {
-  const sorted=[...entries].sort((a,b)=>b.total-a.total||a.nick.localeCompare(b.nick,'pl'));
-  $('count').textContent=entries.length;
-  $('best').textContent=sorted.length?sorted[0].total:'—';
-  $('average').textContent=entries.length?
-    (entries.reduce((s,e)=>s+e.total,0)/entries.length).toFixed(1):'—';
-
-  const body=$('ranking');
-  if(!sorted.length) {
-    body.innerHTML='<tr><td colspan="4" class="empty">Brak zapisanych wyników.</td></tr>';
-    return;
-  }
-
-  body.innerHTML=sorted.map((e,i)=>`
-    <tr>
-      <td class="rank">${i+1}</td>
-      <td><button class="linkbtn" data-view="${encodeURIComponent(e.nick)}">${escapeHtml(e.nick)}</button></td>
-      <td class="points">${e.total}</td>
-      <td><button class="danger" data-del="${encodeURIComponent(e.nick)}" style="padding:5px 8px;font-size:11px">Usuń</button></td>
-    </tr>`).join('');
+function toggleDetails(){
+ let el=document.getElementById("answerDetails");el.style.display=el.style.display==="none"?"block":"none";
 }
-
-function showDetails(e) {
-  $('lastStatus').textContent='ROZLICZONO';
-  $('lastDetails').className='';
-  $('lastDetails').innerHTML=`
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <div><div style="font-size:12px;color:var(--muted)">UCZESTNIK</div><strong style="font-size:20px">${escapeHtml(e.nick)}</strong></div>
-      <div style="text-align:right"><div style="font-size:12px;color:var(--muted)">SUMA</div><strong style="font-size:30px;color:var(--gold)">${e.total} pkt</strong></div>
-    </div>
-    <div class="stats" style="margin-top:14px">
-      <div class="stat"><b>${e.base}/36</b><span>Pytania 1–36</span></div>
-      <div class="stat"><b>${e.p37}/3</b><span>Main event</span></div>
-      <div class="stat"><b>${e.p38+e.p39}/15</b><span>Mistrzowie 38–39</span></div>
-    </div>
-    <div class="hint">Prawidłowe TAK/NIE: ${e.correct.join(', ')||'brak'} · Main event: ${e.mainHits}/2 trafień · KSW: ${e.p38}/7 · UFC: ${e.p39}/8</div>
-  `;
+function savePlayer(){
+ let nick=document.getElementById("nickname").value.trim();
+ if(!nick){alert("Wpisz nick uczestnika.");return}
+ if(!lastCalculation){calculate();return}
+ let c=lastCalculation;
+ let data={id:document.getElementById("editId").value||String(Date.now()),nick,answers:document.getElementById("answers").value,correct:c.correct,q37:c.q37,q38:c.q38,q39:c.q39,total:c.total,details:c.details,ksw:c.ksw,ufc:c.ufc,updated:new Date().toISOString()};
+ let index=players.findIndex(p=>p.id===data.id);
+ if(index>=0)players[index]=data;else players.push(data);
+ persist();clearForm();showPage("ranking");
 }
-
-function notify(msg) {
-  const t=$('toast');
-  t.textContent=msg;
-  t.style.display='block';
-  clearTimeout(notify.timer);
-  notify.timer=setTimeout(()=>t.style.display='none',2600);
+function clearForm(){
+ ["editId","nickname","answers"].forEach(id=>document.getElementById(id).value="");
+ ["q37","q38","q39"].forEach(id=>document.getElementById(id).value=0);
+ document.getElementById("calculation").innerHTML="";
+ document.getElementById("nameReview").innerHTML="";
+ document.getElementById("saveArea").style.display="none";
+ document.getElementById("formTitle").textContent="Dodaj uczestnika";
+ lastCalculation=null;
 }
-
-$('scoreBtn').addEventListener('click',()=>{
-  const nick=$('nickname').value.trim();
-  const raw=$('answers').value.trim();
-
-  if(!nick) {
-    notify('Wpisz nick uczestnika.');
-    $('nickname').focus();
-    return;
-  }
-  if(!raw) {
-    notify('Wklej odpowiedzi uczestnika.');
-    $('answers').focus();
-    return;
-  }
-
-  const e=scoreEntry(nick,raw);
-  const old=entries.findIndex(x=>norm(x.nick)===norm(nick));
-
-  if(old>=0) {
-    if(!confirm(`Uczestnik ${nick} już istnieje. Nadpisać jego wynik?`)) return;
-    entries[old]=e;
-  } else {
-    entries.push(e);
-  }
-
-  save();
-  showDetails(e);
-  $('result').style.display='block';
-  $('result').innerHTML=`Zapisano wynik <strong>${e.total} pkt</strong><small>${e.base}/36 + ${e.p37}/3 + ${e.p38}/7 + ${e.p39}/8 = ${e.total}/54 pkt</small>`;
-  notify('Wynik zapisany.');
-  $('nickname').value='';
-  $('answers').value='';
-});
-
-$('ranking').addEventListener('click',ev=>{
-  const v=ev.target.closest('[data-view]');
-  const d=ev.target.closest('[data-del]');
-
-  if(v) {
-    const nick=decodeURIComponent(v.dataset.view);
-    const e=entries.find(x=>x.nick===nick);
-    if(e) showDetails(e);
-  }
-
-  if(d) {
-    const nick=decodeURIComponent(d.dataset.del);
-    if(confirm(`Usunąć wynik uczestnika ${nick}?`)) {
-      entries=entries.filter(x=>x.nick!==nick);
-      save();
-      notify('Usunięto uczestnika.');
-    }
-  }
-});
-
-$('clearBtn').addEventListener('click',()=>{
-  if(confirm('Na pewno usunąć wszystkie wyniki z tej przeglądarki?')) {
-    entries=[];
-    save();
-    $('lastDetails').className='empty';
-    $('lastDetails').textContent='Po rozliczeniu pojawi się tutaj podsumowanie punktów.';
-    $('lastStatus').textContent='OCZEKUJE';
-    notify('Ranking wyczyszczony.');
-  }
-});
-
-$('csvBtn').addEventListener('click',()=>{
-  const rows=[
-    ['Miejsce','Nick','Pytania 1-36','Pytanie 37','Pytanie 38','Pytanie 39','Suma'],
-    ...([...entries].sort((a,b)=>b.total-a.total).map((e,i)=>[
-      i+1,e.nick,e.base,e.p37,e.p38,e.p39,e.total
-    ]))
-  ];
-  const csv='\ufeff'+rows.map(r=>
-    r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')
-  ).join('\n');
-  download('ranking-mma-contest-2026.csv',csv,'text/csv;charset=utf-8');
-});
-
-$('jsonBtn').addEventListener('click',()=>{
-  download('kopia-mma-contest-2026.json',JSON.stringify(entries,null,2),'application/json');
-});
-
-function download(name,data,type) {
-  const blob=new Blob([data],{type});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;
-  a.download=name;
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+function renderRanking(){
+ players.sort((a,b)=>b.total-a.total||a.nick.localeCompare(b.nick,"pl"));
+ document.getElementById("totalPlayers").textContent=players.length;
+ document.getElementById("playerCount").textContent=players.length+" graczy";
+ document.getElementById("bestScore").textContent=players.length?players[0].total:0;
+ document.getElementById("averageScore").textContent=players.length?(players.reduce((s,p)=>s+p.total,0)/players.length).toFixed(1):0;
+ document.getElementById("rankingList").innerHTML=players.length?players.map((p,i)=>`
+ <div class="player"><div><span class="muted">#${i+1}</span> <span class="playername" onclick="openProfile('${p.id}')">${escapeHtml(p.nick)}</span></div><div class="points">${p.total}/54 pkt</div></div>`).join(""):"<p class='muted'>Brak uczestników.</p>";
 }
-
-render();
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function openProfile(id){
+ currentId=id;let p=players.find(x=>x.id===id);if(!p)return;
+ document.getElementById("profileName").textContent=p.nick;
+ document.getElementById("profileContent").innerHTML=`
+ <div class="grid"><div class="scorebox">Łącznie<strong>${p.total}/54</strong></div><div class="scorebox">TAK/NIE<strong>${p.correct}/36</strong></div><div class="scorebox">Nazwiska<strong>${p.q37+p.q38+p.q39}/18</strong></div></div>
+ <h3>Szczegółowa punktacja</h3>
+ <div class="result">Main event: ${p.q37}/3 pkt</div><div class="result">KSW: ${p.q38}/7 pkt</div><div class="result">UFC: ${p.q39}/8 pkt</div>
+ <h3>Odpowiedzi TAK/NIE</h3>
+ ${(p.details||[]).map(d=>`<div class="result">${d.number}. ${d.answer} — klucz: ${d.key} <b class="${d.correct?"good":"bad"}">${d.correct?"+1 pkt":d.answer==="Brak"?"BRAK":"0 pkt"}</b></div>`).join("")}
+ <h3>Rozliczone nazwiska KSW</h3>${(p.ksw||[]).map(x=>`<div class="result">${escapeHtml(x.raw)} – ${x.point} pkt</div>`).join("")}
+ <h3>Rozliczone nazwiska UFC</h3>${(p.ufc||[]).map(x=>`<div class="result">${escapeHtml(x.raw)} – ${x.point} pkt</div>`).join("")}`;
+ showPage("profile");
+}
+function editCurrent(){
+ let p=players.find(x=>x.id===currentId);if(!p)return;
+ document.getElementById("editId").value=p.id;
+ document.getElementById("nickname").value=p.nick;
+ document.getElementById("answers").value=p.answers;
+ document.getElementById("formTitle").textContent="Edytuj uczestnika";
+ showPage("add");calculate();
+}
+function deleteCurrent(){
+ if(!confirm("Usunąć uczestnika?"))return;
+ players=players.filter(p=>p.id!==currentId);persist();showPage("ranking");
+}
+function exportData(){
+ let blob=new Blob([JSON.stringify(players,null,2)],{type:"application/json"});
+ let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mma-contest-2026.json";a.click();URL.revokeObjectURL(a.href);
+}
+function importData(event){
+ let file=event.target.files[0];if(!file)return;
+ let reader=new FileReader();
+ reader.onload=()=>{try{let data=JSON.parse(reader.result);if(!Array.isArray(data))throw 0;if(!confirm("Zastąpić aktualną bazę?"))return;players=data;persist();renderRanking();alert("Zaimportowano bazę.");}catch(e){alert("Nieprawidłowy plik.");}};
+ reader.readAsText(file);event.target.value="";
+}
+renderRanking();
 </script>
 </body>
 </html>
