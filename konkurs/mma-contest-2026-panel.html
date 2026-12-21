@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MMA Contest 2026 — Panel rozliczeń</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--panel:#14181e;--panel2:#1b2129;--line:#2a323d;--text:#f2f4f7;--muted:#9ba6b3;--gold:#e4b64d;--green:#42c58a;--red:#ed6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#18202a 0,#0b0d10 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:28px 18px 60px}
+.header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:13px}
+.mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#f3cf72,#a97519);display:grid;place-items:center;color:#15110a;font-weight:1000;font-size:20px}
+.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:800}
+.header h1{font-size:clamp(22px,4vw,32px);margin:0;letter-spacing:-.7px}
+.tag{border:1px solid #67532b;color:var(--gold);border-radius:999px;padding:6px 11px;font-size:12px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}
+.card{background:linear-gradient(180deg,#171c23,#12161c);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 35px #0003}
+.card h2{font-size:18px;margin:0 0 5px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+label{display:block;color:#cbd2da;font-size:13px;font-weight:650;margin:13px 0 7px}
+input,textarea{width:100%;background:#0d1116;border:1px solid #303a46;color:var(--text);border-radius:10px;padding:12px 13px;font:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #e4b64d20}
+textarea{min-height:290px;resize:vertical;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+button{border:0;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer;font:inherit;transition:.15s}
+button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.primary{background:linear-gradient(135deg,#f0ca6c,#c18a2c);color:#17120a;width:100%;margin-top:15px}
+.secondary{background:#252e39;color:#e5eaf0;border:1px solid #35404d}
+.danger{background:#3a2023;color:#ffaaaa;border:1px solid #613237}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hint{font-size:12px;color:var(--muted);margin-top:9px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:17px}
+.stat{background:#0e1319;border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{font-size:24px;display:block;color:var(--gold)}
+.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+.result{display:none;margin-top:15px;border:1px solid #3b654f;background:#10251c;border-radius:12px;padding:14px}
+.result strong{color:var(--green);font-size:24px}
+.result small{display:block;color:#b5c8bd}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:450px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}
+th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+td{font-size:14px}
+td.points{color:var(--gold);font-weight:900;text-align:right}
+.rank{color:var(--muted);width:35px}
+.empty{text-align:center;color:var(--muted);padding:28px 8px}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 12px}
+.section-title h2{font-size:18px;margin:0}
+.pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 8px}
+.details{margin-top:13px;color:var(--muted);font-size:12px;line-height:1.7}
+.details summary{cursor:pointer;color:#d4dbe3;font-weight:700}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#202a34;border:1px solid #455363;padding:10px 15px;border-radius:10px;display:none;box-shadow:0 8px 30px #0008;z-index:5}
+.linkbtn{padding:0;background:none;color:var(--text);font-weight:700}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.header{align-items:flex-start}.stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:430px){.wrap{padding:18px 12px 40px}.card{padding:15px}.tag{display:none}.stats{gap:6px}.stat{padding:9px}.stat b{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div class="brand"><div class="mark">MMA</div><div><div class="eyebrow">PANEL ADMINISTRATORA</div><h1>Contest 2026</h1></div></div>
+    <div class="tag">● SYSTEM ROZLICZEŃ</div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Dodaj uczestnika</h2>
+      <p class="sub">Wpisz nick i wklej odpowiedzi z Discorda.</p>
+      <label for="nickname">Nick uczestnika</label>
+      <input id="nickname" placeholder="np. jasi4a" maxlength="60">
+      <label for="answers">Odpowiedzi (1–39)</label>
+      <textarea id="answers" spellcheck="false" placeholder="1. TAK
+2. NIE
+3. TAK
+...
+37. Topuria vs Gaethje
+38. De Fries, Leśko, Kuberski...
+39. Van, Yan, Volkanovski..."></textarea>
+      <button class="primary" id="scoreBtn">OBLICZ I ZAPISZ WYNIK</button>
+      <div class="hint">Możesz wkleić odpowiedzi w takim samym formacie jak wiadomości na Discordzie. Dane zapisują się lokalnie w tej przeglądarce.</div>
+      <div class="result" id="result"></div>
+      <details class="details">
+        <summary>Jak naliczane są punkty?</summary>
+        <p>1–36: po 1 pkt za prawidłowe TAK/NIE. Pytanie 37: 1 pkt za jednego zawodnika z pary Topuria–Gaethje, 3 pkt za obu. Pytania 38–39: po 1 pkt za każdego prawidłowo wskazanego mistrza odpowiedniej organizacji.</p>
+        <p>Maksymalny wynik: 54 pkt. System rozpoznaje imiona, nazwiska, skróty, pseudonimy, brak polskich znaków i drobne literówki.</p>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Ranking uczestników</h2>
+      <p class="sub">Wyniki zapisane na tym urządzeniu.</p>
+      <div class="stats">
+        <div class="stat"><b id="count">0</b><span>Uczestników</span></div>
+        <div class="stat"><b id="best">—</b><span>Najlepszy wynik</span></div>
+        <div class="stat"><b id="average">—</b><span>Średnia punktów</span></div>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>#</th><th>Nick</th><th style="text-align:right">Punkty</th><th></th></tr></thead><tbody id="ranking"><tr><td colspan="4" class="empty">Brak zapisanych wyników.</td></tr></tbody></table>
+      </div>
+      <div class="actions">
+        <button class="secondary" id="csvBtn">Eksport CSV</button>
+        <button class="secondary" id="jsonBtn">Kopia JSON</button>
+        <button class="danger" id="clearBtn">Wyczyść ranking</button>
+      </div>
+      <div class="hint">Kliknij nick na liście, aby zobaczyć szczegóły. Usuwanie i ponowne dodanie uczestnika pozwala poprawić jego wynik.</div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:18px">
+    <div class="section-title"><h2>Ostatnio rozliczony uczestnik</h2><span class="pill" id="lastStatus">OCZEKUJE</span></div>
+    <div id="lastDetails" class="empty">Po rozliczeniu pojawi się tutaj podsumowanie punktów.</div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const YESNO = [
+'N','Y','N','N','Y','N','N','Y','Y','N','N','N','N','Y','N','Y','N','N','N','Y','Y','Y','Y','N','N','N','N','N','N','Y','Y','N','N','Y','Y','Y'
+];
+
+// Aliasów można dopisywać więcej, jeśli uczestnicy używają innych zapisów.
+const KSW = [
+  ['de fries','phil de fries','phil','fries'],
+  ['lesko','leszko','rafal lesko'],
+  ['kuberski','pawel kuberski','pawel'],
+  ['bartosinski','adrian bartosinski','adrian'],
+  ['held','marcin held','marcin'],
+  ['kaczmarczyk','patryk kaczmarczyk','patryk'],
+  ['yakymenko','yakimenko','yakymenko']
+];
+
+const UFC = [
+  ['van','joshua van','josh van'],
+  ['yan','petr yan'],
+  ['volkanovski','alexander volkanovski','alex volkanovski','volka'],
+  ['gaethje','justin gaethje','justin','geathje'],
+  ['makhachev','islam makhachev','islam'],
+  ['strickland','sean strickland','sean'],
+  ['ulberg','carlos ulberg','carlos'],
+  ['gane','ciryl gane','ciryl']
+];
+
+const KEY37 = [
+  ['topuria','ilia topuria','ilia'],
+  ['gaethje','geathje','justin gaethje','justin']
+];
+
+let entries = [];
+try {
+  const saved = localStorage.getItem('mmaContest2026');
+  entries = saved ? JSON.parse(saved) : [
+    {nick:'jasi4a',base:18,p37:0,p38:3,p39:1,total:22,correct:[],mainHits:0,raw:''},
+    {nick:'bystryzawodnik',base:17,p37:0,p38:3,p39:1,total:21,correct:[],mainHits:0,raw:''}
+  ];
+  if (!Array.isArray(entries)) entries = [];
+  if (!saved) localStorage.setItem('mmaContest2026',JSON.stringify(entries));
+} catch(e) {
+  entries = [];
+}
+
+const $ = id => document.getElementById(id);
+
+function norm(s) {
+  return (s || '')
+    .toLocaleLowerCase('pl')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .replace(/ł/g,'l')
+    .replace(/[^a-z0-9]+/g,' ')
+    .trim();
+}
+
+function levenshtein(a,b) {
+  const dp = Array.from({length:a.length+1},(_,i)=>
+    Array.from({length:b.length+1},(_,j)=>
+      i===0 ? j : j===0 ? i : 0
+    )
+  );
+  for(let i=1;i<=a.length;i++) {
+    for(let j=1;j<=b.length;j++) {
+      dp[i][j] = Math.min(
+        dp[i-1][j]+1,
+        dp[i][j-1]+1,
+        dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1)
+      );
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+function fuzzyToken(a,b) {
+  if(a===b) return true;
+  // Krótkie nazwiska/imiona są dopasowywane tylko dokładnie,
+  // żeby np. Van nie dawał punktu za Yan.
+  if(Math.min(a.length,b.length)<5) return false;
+  const distance=levenshtein(a,b);
+  if(Math.min(a.length,b.length)>=8) return distance<=2;
+  return distance<=1;
+}
+
+function hasName(text,aliases) {
+  const normalized=norm(text);
+  const words=normalized.split(' ').filter(Boolean);
+
+  for(const alias of aliases) {
+    const name=norm(alias);
+    if(!name) continue;
+
+    if((' '+normalized+' ').includes(' '+name+' ')) return true;
+
+    const aliasWords=name.split(' ');
+
+    if(aliasWords.length===1) {
+      if(words.some(word=>fuzzyToken(word,name))) return true;
+    } else {
+      for(let i=0;i<=words.length-aliasWords.length;i++) {
+        const match=aliasWords.every((word,j)=>fuzzyToken(words[i+j],word));
+        if(match) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function parseNumbered(text) {
+  const lines=text.replace(/\r/g,'').split('\n');
+  const map={};
+  let current=0;
+
+  for(const line of lines) {
+    const m=line.match(/^\s*(\d{1,2})\s*[.)\-:]\s*(.*)$/);
+    if(m) {
+      current=Number(m[1]);
+      map[current]=m[2]||'';
+    } else if(current && current>=37 && line.trim()) {
+      map[current]+=' '+line.trim();
+    }
+  }
+  return map;
+}
+
+function yn(value) {
+  const s=norm(value);
+  if(/\b(tak|yes)\b/.test(s)) return 'Y';
+  if(/\b(nie|no)\b/.test(s)) return 'N';
+  return null;
+}
+
+function championScore(key,txt) {
+  return key.reduce((sum,aliases)=>
+    sum+(hasName(txt,aliases)?1:0),0
+  );
+}
+
+function scoreEntry(nick,raw) {
+  const ans=parseNumbered(raw);
+  let base=0;
+  const correct=[];
+
+  for(let i=1;i<=36;i++) {
+    const got=yn(ans[i]||'');
+    if(got===YESNO[i-1]) {
+      base++;
+      correct.push(i);
+    }
+  }
+
+  const q37=ans[37]||'';
+  const mainHits=KEY37.filter(aliases=>hasName(q37,aliases)).length;
+  const p37=mainHits===2?3:mainHits===1?1:0;
+
+  const p38=championScore(KSW,ans[38]||'');
+  const p39=championScore(UFC,ans[39]||'');
+  const total=base+p37+p38+p39;
+
+  return {
+    nick,raw,base,p37,p38,p39,total,correct,mainHits,
+    missing:Array.from({length:39},(_,i)=>i+1).filter(i=>!ans[i])
+  };
+}
+
+function save() {
+  localStorage.setItem('mmaContest2026',JSON.stringify(entries));
+  render();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function render() {
+  const sorted=[...entries].sort((a,b)=>b.total-a.total||a.nick.localeCompare(b.nick,'pl'));
+  $('count').textContent=entries.length;
+  $('best').textContent=sorted.length?sorted[0].total:'—';
+  $('average').textContent=entries.length?
+    (entries.reduce((s,e)=>s+e.total,0)/entries.length).toFixed(1):'—';
+
+  const body=$('ranking');
+  if(!sorted.length) {
+    body.innerHTML='<tr><td colspan="4" class="empty">Brak zapisanych wyników.</td></tr>';
+    return;
+  }
+
+  body.innerHTML=sorted.map((e,i)=>`
+    <tr>
+      <td class="rank">${i+1}</td>
+      <td><button class="linkbtn" data-view="${encodeURIComponent(e.nick)}">${escapeHtml(e.nick)}</button></td>
+      <td class="points">${e.total}</td>
+      <td><button class="danger" data-del="${encodeURIComponent(e.nick)}" style="padding:5px 8px;font-size:11px">Usuń</button></td>
+    </tr>`).join('');
+}
+
+function showDetails(e) {
+  $('lastStatus').textContent='ROZLICZONO';
+  $('lastDetails').className='';
+  $('lastDetails').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><div style="font-size:12px;color:var(--muted)">UCZESTNIK</div><strong style="font-size:20px">${escapeHtml(e.nick)}</strong></div>
+      <div style="text-align:right"><div style="font-size:12px;color:var(--muted)">SUMA</div><strong style="font-size:30px;color:var(--gold)">${e.total} pkt</strong></div>
+    </div>
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><b>${e.base}/36</b><span>Pytania 1–36</span></div>
+      <div class="stat"><b>${e.p37}/3</b><span>Main event</span></div>
+      <div class="stat"><b>${e.p38+e.p39}/15</b><span>Mistrzowie 38–39</span></div>
+    </div>
+    <div class="hint">Prawidłowe TAK/NIE: ${e.correct.join(', ')||'brak'} · Main event: ${e.mainHits}/2 trafień · KSW: ${e.p38}/7 · UFC: ${e.p39}/8</div>
+  `;
+}
+
+function notify(msg) {
+  const t=$('toast');
+  t.textContent=msg;
+  t.style.display='block';
+  clearTimeout(notify.timer);
+  notify.timer=setTimeout(()=>t.style.display='none',2600);
+}
+
+$('scoreBtn').addEventListener('click',()=>{
+  const nick=$('nickname').value.trim();
+  const raw=$('answers').value.trim();
+
+  if(!nick) {
+    notify('Wpisz nick uczestnika.');
+    $('nickname').focus();
+    return;
+  }
+  if(!raw) {
+    notify('Wklej odpowiedzi uczestnika.');
+    $('answers').focus();
+    return;
+  }
+
+  const e=scoreEntry(nick,raw);
+  const old=entries.findIndex(x=>norm(x.nick)===norm(nick));
+
+  if(old>=0) {
+    if(!confirm(`Uczestnik ${nick} już istnieje. Nadpisać jego wynik?`)) return;
+    entries[old]=e;
+  } else {
+    entries.push(e);
+  }
+
+  save();
+  showDetails(e);
+  $('result').style.display='block';
+  $('result').innerHTML=`Zapisano wynik <strong>${e.total} pkt</strong><small>${e.base}/36 + ${e.p37}/3 + ${e.p38}/7 + ${e.p39}/8 = ${e.total}/54 pkt</small>`;
+  notify('Wynik zapisany.');
+  $('nickname').value='';
+  $('answers').value='';
+});
+
+$('ranking').addEventListener('click',ev=>{
+  const v=ev.target.closest('[data-view]');
+  const d=ev.target.closest('[data-del]');
+
+  if(v) {
+    const nick=decodeURIComponent(v.dataset.view);
+    const e=entries.find(x=>x.nick===nick);
+    if(e) showDetails(e);
+  }
+
+  if(d) {
+    const nick=decodeURIComponent(d.dataset.del);
+    if(confirm(`Usunąć wynik uczestnika ${nick}?`)) {
+      entries=entries.filter(x=>x.nick!==nick);
+      save();
+      notify('Usunięto uczestnika.');
+    }
+  }
+});
+
+$('clearBtn').addEventListener('click',()=>{
+  if(confirm('Na pewno usunąć wszystkie wyniki z tej przeglądarki?')) {
+    entries=[];
+    save();
+    $('lastDetails').className='empty';
+    $('lastDetails').textContent='Po rozliczeniu pojawi się tutaj podsumowanie punktów.';
+    $('lastStatus').textContent='OCZEKUJE';
+    notify('Ranking wyczyszczony.');
+  }
+});
+
+$('csvBtn').addEventListener('click',()=>{
+  const rows=[
+    ['Miejsce','Nick','Pytania 1-36','Pytanie 37','Pytanie 38','Pytanie 39','Suma'],
+    ...([...entries].sort((a,b)=>b.total-a.total).map((e,i)=>[
+      i+1,e.nick,e.base,e.p37,e.p38,e.p39,e.total
+    ]))
+  ];
+  const csv='\ufeff'+rows.map(r=>
+    r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')
+  ).join('\n');
+  download('ranking-mma-contest-2026.csv',csv,'text/csv;charset=utf-8');
+});
+
+$('jsonBtn').addEventListener('click',()=>{
+  download('kopia-mma-contest-2026.json',JSON.stringify(entries,null,2),'application/json');
+});
+
+function download(name,data,type) {
+  const blob=new Blob([data],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+render();
+</script>
+</body>
+</html>
