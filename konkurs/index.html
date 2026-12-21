@@ -34,11 +34,8 @@ textarea{min-height:290px;resize:vertical;line-height:1.5}
 .good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}
 .result{background:#1b2937;padding:11px;border-radius:8px;margin:7px 0}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.match{display:grid;grid-template-columns:1fr 130px 70px;gap:8px;align-items:center;margin:7px 0}
-.match input{padding:9px}
-.badge{font-size:12px;padding:5px 8px;border-radius:6px;background:#253747}
 .pending{border:1px solid #8a6c2a}
-@media(max-width:600px){main{padding:8px}.card{padding:13px}.grid{grid-template-columns:1fr 1fr}.match{grid-template-columns:1fr 95px 55px}}
+@media(max-width:600px){main{padding:8px}.card{padding:13px}.grid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -46,13 +43,14 @@ textarea{min-height:290px;resize:vertical;line-height:1.5}
 <h1>MMA CONTEST 2026</h1>
 <p>Automatyczne rozliczanie uczestników</p>
 </header>
+
 <nav>
 <button onclick="showPage('add')">+ Dodaj gracza</button>
 <button class="secondary" onclick="showPage('ranking')">Ranking</button>
 <button class="secondary" onclick="showPage('backup')">Baza danych</button>
 </nav>
-<main>
 
+<main>
 <section id="add" class="page active">
 <div class="card">
 <h2 id="formTitle">Dodaj uczestnika</h2>
@@ -61,10 +59,12 @@ textarea{min-height:290px;resize:vertical;line-height:1.5}
 <input id="nickname" placeholder="Wpisz nick gracza">
 <label>Wklej wszystkie odpowiedzi uczestnika</label>
 <textarea id="answers" placeholder="1. Tak&#10;2. Nie&#10;...&#10;37. Topuria vs Gaethje&#10;38. De Fries, Leśko...&#10;39. Van, Yan..."></textarea>
+
 <div class="actions">
 <button onclick="calculate()">Przelicz i pokaż podgląd</button>
 <button class="secondary" onclick="clearForm()">Wyczyść</button>
 </div>
+
 <div id="calculation"></div>
 <div id="nameReview"></div>
 <div class="actions" id="saveArea" style="display:none">
@@ -110,251 +110,359 @@ textarea{min-height:290px;resize:vertical;line-height:1.5}
 </main>
 
 <script>
-// KLUCZ ODPOWIEDZI: TAK/NIE
-const KEY=["N","T","N","N","T","N","N","T","T","N","N","N","N","T","N","T","N","N","N","T","T","T","T","N","N","N","N","N","N","T","T","N","N","T","T","T"];
+// KLUCZ ODPOWIEDZI TAK/NIE
+const KEY=[
+"N","T","N","N","T","N","N","T","T","N","N","N",
+"N","T","N","T","N","N","N","T","T","T","T","N",
+"N","N","N","N","N","T","T","N","N","T","T","T"
+];
 
-// KLUC NAZWISK
+// DOKŁADNIE 7 MISTRZÓW KSW
 const KSW=[
- {name:"Phil De Fries",aliases:["de fries","phil de fries","fries"]},
- {name:"Rafał Leśko",aliases:["lesko","rafał lesko","rafal lesko"]},
- {name:"Michał Kuberski",aliases:["kuberski","michal kuberski","paweł kuberski"]},
- {name:"Adrian Bartosiński",aliases:["bartosinski","bartos","adrian bartosinski","bartosiński"]},
- {name:"Patryk Held",aliases:["held","patryk held"]},
- {name:"Robert Ruchała",aliases:["ruchala","robert ruchala"]},
- {name:"Yakymenko",aliases:["yakymenko","yakimenko","yakymenko"] }
+{name:"Phil De Fries",aliases:["de fries","phil de fries","fries"]},
+{name:"Rafał Leśko",aliases:["lesko","rafal lesko"]},
+{name:"Michał Kuberski",aliases:["kuberski","michal kuberski"]},
+{name:"Adrian Bartosiński",aliases:["bartosinski","bartos","adrian bartosinski","bartosiński"]},
+{name:"Patryk Held",aliases:["held","patryk held"]},
+{name:"Kacper Kaczmarczyk",aliases:["kaczmarczyk","kacper kaczmarczyk"]},
+{name:"Yakymenko",aliases:["yakymenko","yakimenko"]}
 ];
+
+// DOKŁADNIE 8 MISTRZÓW UFC
 const UFC=[
- {name:"Joshua Van",aliases:["van","joshua van"]},
- {name:"Petr Yan",aliases:["yan","petr yan"]},
- {name:"Alexander Volkanovski",aliases:["volkanovski","volkanowski","volkanovski","volkanowski","alexander volkanovski"]},
- {name:"Justin Gaethje",aliases:["gaethje","gejci","justin gaethje"]},
- {name:"Islam Makhachev",aliases:["makhachev","makachev","islam makhachev","islam makachev"]},
- {name:"Sean Strickland",aliases:["strickland","sean strickland"]},
- {name:"Carlos Ulberg",aliases:["ulberg","carlos ulberg"]},
- {name:"Ciryl Gane",aliases:["gane","ciryl gane"]}
+{name:"Joshua Van",aliases:["van","joshua van"]},
+{name:"Petr Yan",aliases:["yan","petr yan"]},
+{name:"Alexander Volkanovski",aliases:["volkanovski","volkanowski","volkanovski","alexander volkanovski"]},
+{name:"Justin Gaethje",aliases:["gaethje","gejci","justin gaethje"]},
+{name:"Islam Makhachev",aliases:["makhachev","makachev","islam makhachev"]},
+{name:"Sean Strickland",aliases:["strickland","sean strickland"]},
+{name:"Carlos Ulberg",aliases:["ulberg","carlos ulberg"]},
+{name:"Ciryl Gane",aliases:["gane","ciryl gane"]}
 ];
+
 const MAIN=["ilia topuria","justin gaethje"];
 
 let players=JSON.parse(localStorage.getItem("mmaContest2026")||"[]");
 let currentId=null,lastCalculation=null;
 
 function persist(){localStorage.setItem("mmaContest2026",JSON.stringify(players))}
+
 function showPage(id){
- document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
- document.getElementById(id).classList.add("active");
- if(id==="ranking")renderRanking();
+document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+if(id==="ranking")renderRanking();
 }
+
 function norm(s){
- return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
- .replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+return String(s).toLowerCase().normalize("NFD")
+.replace(/[\u0300-\u036f]/g,"")
+.replace(/[^a-z0-9 ]/g," ")
+.replace(/\s+/g," ").trim();
 }
+
 function levenshtein(a,b){
- let d=Array.from({length:a.length+1},(_,i)=>[i]);
- for(let j=1;j<=b.length;j++)d[0][j]=j;
- for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
- d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
- return d[a.length][b.length];
+let d=Array.from({length:a.length+1},(_,i)=>[i]);
+for(let j=1;j<=b.length;j++)d[0][j]=j;
+for(let i=1;i<=a.length;i++)
+for(let j=1;j<=b.length;j++)
+d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+return d[a.length][b.length];
 }
+
 function similarity(a,b){
- if(a===b)return 1;
- return 1-levenshtein(a,b)/Math.max(a.length,b.length,1);
+if(a===b)return 1;
+return 1-levenshtein(a,b)/Math.max(a.length,b.length,1);
 }
+
 function findName(input,list){
- let value=norm(input);
- if(!value)return null;
- let best=null,score=0;
- for(let p of list){
-  for(let alias of [p.name,...p.aliases]){
-   let a=norm(alias);
-   let s=similarity(value,a);
-   if(value.includes(a)||a.includes(value))s=Math.max(s,Math.min(value.length,a.length)/Math.max(value.length,a.length));
-   if(s>score){score=s;best=p}
-  }
- }
- return score>=0.76?{player:best,score}:null;
+let value=norm(input);
+if(!value)return null;
+let best=null,score=0;
+for(let p of list){
+for(let alias of [p.name,...p.aliases]){
+let a=norm(alias);
+let s=similarity(value,a);
+if(value.includes(a)||a.includes(value))
+s=Math.max(s,Math.min(value.length,a.length)/Math.max(value.length,a.length));
+if(s>score){score=s;best=p}
 }
-function parseAnswers(text){
- let answers={};
- let re=/(?:^|\n)\s*(\d{1,2})\s*[.)\-:]?\s*(tak|nie|yes|no|t|n)\b/gi,m;
- while((m=re.exec(text))!==null){
-  let n=+m[1];if(n>=1&&n<=36)answers[n]=m[2].toLowerCase();
- }
- return answers;
 }
-function parseSections(text){
- let lines=text.split(/\r?\n/);
- let section=0,answers={37:[],38:[],39:[]};
- for(let line of lines){
-  let s=norm(line);
-  if(/\b37\b/.test(s)||s.includes("main event"))section=37;
-  if(/\b38\b/.test(s)||s.includes("ksw"))section=38;
-  if(/\b39\b/.test(s)||s.includes("ufc"))section=39;
-  if(section && !/^\d{1,2}\s*[.)\-:]?\s*(tak|nie|yes|no|t|n)\b/i.test(line)){
-   let cleaned=line.replace(/^\s*\d{1,2}\s*[.)\-:]?\s*/,"").replace(/^[^:]+:\s*/,"");
-   if(cleaned.trim() && !/^(pytanie|main event|ksw|ufc)/i.test(cleaned.trim()))answers[section].push(cleaned.trim());
-  }
- }
- // Fallback: rozpoznawanie nazwisk w całym tekście
- return answers;
+return score>=0.76?{player:best,score}:null;
 }
+
+// POPRAWIONE WYCIĄGANIE NAZWISK.
+// Pierwsze nazwisko po 38. i 39. również jest odczytywane.
 function extractNames(text){
- let lines=text.split(/\r?\n/);
- let section=0,out={37:[],38:[],39:[]};
- for(let line of lines){
-  let s=norm(line);
-  if(/(^|\s)37(\s|$)/.test(s)||s.includes("main event")){section=37;continue}
-  if(/(^|\s)38(\s|$)/.test(s)||s.includes("ksw")){section=38;continue}
-  if(/(^|\s)39(\s|$)/.test(s)||s.includes("ufc")){section=39;continue}
-  if(!section)continue;
-  let cleaned=line.replace(/^\s*\d{1,2}\s*[.)\-:]?\s*/,"").trim();
-  if(!cleaned)continue;
-  if(/^(pytanie|main event|ksw|ufc)/i.test(cleaned))continue;
-  cleaned=cleaned.replace(/^[^:]{1,30}:\s*/,"");
-  if(cleaned)out[section].push(cleaned);
- }
- return out;
+let lines=text.split(/\r?\n/);
+let section=0;
+let out={37:[],38:[],39:[]};
+
+for(let line of lines){
+let s=norm(line);
+let header=line.match(/^\s*(37|38|39)\s*[.)\-:]?\s*(.*)$/);
+
+if(header){
+section=Number(header[1]);
+line=header[2].trim();
+}else{
+if(s==="ksw"||s.includes("mistrzowie ksw")){section=38;continue}
+if(s==="ufc"||s.includes("mistrzowie ufc")){section=39;continue}
+if(s.includes("main event")){section=37;continue}
 }
+
+if(!section||!line.trim())continue;
+
+let cleaned=line.trim();
+cleaned=cleaned.replace(/^[^:–—-]{1,30}\s*[:–—-]\s*/,"");
+cleaned=cleaned.replace(/^[,;]+|[,;]+$/g,"").trim();
+
+if(cleaned&&!/^(pytanie|main event|ksw|ufc)$/i.test(cleaned)){
+out[section].push(cleaned);
+}
+}
+return out;
+}
+
+function parseAnswers(text){
+let answers={};
+let re=/(?:^|\n)\s*(\d{1,2})\s*[.)\-:]?\s*(tak|nie|yes|no|t|n)\b/gi,m;
+while((m=re.exec(text))!==null){
+let n=+m[1];
+if(n>=1&&n<=36)answers[n]=m[2].toLowerCase();
+}
+return answers;
+}
+
 function evaluateNames(entries,list){
- let used=new Set(),results=[];
- for(let raw of entries){
-  let found=findName(raw,list);
-  if(!found){results.push({raw,point:0,status:"unknown"});continue}
-  let idx=list.indexOf(found.player);
-  if(used.has(idx)){results.push({raw,point:0,status:"duplicate",matched:found.player.name});continue}
-  used.add(idx);
-  results.push({raw,point:1,status:"correct",matched:found.player.name});
- }
- return results;
+let used=new Set(),results=[];
+for(let raw of entries){
+let found=findName(raw,list);
+if(!found){
+results.push({raw,point:0,status:"unknown"});
+continue;
 }
+let idx=list.indexOf(found.player);
+if(used.has(idx)){
+results.push({raw,point:0,status:"duplicate",matched:found.player.name});
+continue;
+}
+used.add(idx);
+results.push({raw,point:1,status:"correct",matched:found.player.name});
+}
+return results;
+}
+
 function calculate(){
- let text=document.getElementById("answers").value;
- let parsed=parseAnswers(text),missing=[],correct=0,details=[];
- for(let i=1;i<=36;i++){
-  let a=parsed[i],v=a==="tak"||a==="yes"||a==="t"?"T":a==="nie"||a==="no"||a==="n"?"N":null;
-  let ok=v===KEY[i-1]&&!!v;
-  if(!v)missing.push(i);
-  if(ok)correct++;
-  details.push({number:i,answer:v?(v==="T"?"TAK":"NIE"):"Brak",key:KEY[i-1]==="T"?"TAK":"NIE",correct:ok});
- }
- let names=extractNames(text);
- let ksw=evaluateNames(names[38],KSW),ufc=evaluateNames(names[39],UFC);
- let mainText=norm(names[37].join(" "));
- let mainHits=MAIN.filter(n=>mainText.includes(n));
- let q37=mainHits.length===2?3:mainHits.length===1?1:0;
- let totalKsw=ksw.reduce((s,x)=>s+x.point,0);
- let totalUfc=ufc.reduce((s,x)=>s+x.point,0);
- lastCalculation={correct,q37,q38:totalKsw,q39:totalUfc,total:correct+q37+totalKsw+totalUfc,details,missing,ksw,ufc,mainHits};
- document.getElementById("calculation").innerHTML=`
- <h3>Wynik</h3><div class="grid">
- <div class="scorebox">TAK/NIE<strong>${correct}/36</strong></div>
- <div class="scorebox">Nazwiska<strong>${q37+totalKsw+totalUfc}/18</strong></div>
- <div class="scorebox">Łącznie<strong>${lastCalculation.total}/54</strong></div></div>
- <p class="muted">${missing.length?"Brak odpowiedzi: "+missing.join(", "):"Odczytano wszystkie odpowiedzi TAK/NIE."}</p>
- <h3>Pytanie 37</h3><div class="result">${mainHits.length} trafionych zawodników — <b>${q37}/3 pkt</b></div>
- <h3>TAK/NIE – szczegóły</h3><button class="secondary" onclick="toggleDetails()">Pokaż / ukryj odpowiedzi</button>
- <div id="answerDetails" style="display:none">${details.map(d=>`<div class="result">${d.number}. ${d.answer} — klucz: ${d.key} <b class="${d.correct?"good":"bad"}">${d.correct?"+1 pkt":d.answer==="Brak"?"BRAK":"0 pkt"}</b></div>`).join("")}</div>`;
- document.getElementById("nameReview").innerHTML=`
- <h3>KSW – ${totalKsw}/7 pkt</h3>
- ${renderNameResults(ksw,38)}
- <h3>UFC – ${totalUfc}/8 pkt</h3>
- ${renderNameResults(ufc,39)}
- <p class="small">Wyniki są dopasowywane automatycznie. Sprawdź pozycje oznaczone jako nierozpoznane lub powtórzone przed zapisem.</p>`;
- document.getElementById("saveArea").style.display="flex";
+let text=document.getElementById("answers").value;
+let parsed=parseAnswers(text);
+let missing=[],correct=0,details=[];
+
+for(let i=1;i<=36;i++){
+let a=parsed[i];
+let v=["tak","yes","t"].includes(a)?"T":
+["nie","no","n"].includes(a)?"N":null;
+let ok=v===KEY[i-1]&&!!v;
+if(!v)missing.push(i);
+if(ok)correct++;
+details.push({number:i,answer:v?(v==="T"?"TAK":"NIE"):"Brak",key:KEY[i-1]==="T"?"TAK":"NIE",correct:ok});
 }
+
+let names=extractNames(text);
+let ksw=evaluateNames(names[38],KSW);
+let ufc=evaluateNames(names[39],UFC);
+
+let mainText=norm(names[37].join(" "));
+let mainHits=MAIN.filter(n=>mainText.includes(n));
+let q37=mainHits.length===2?3:mainHits.length===1?1:0;
+
+let totalKsw=ksw.reduce((s,x)=>s+x.point,0);
+let totalUfc=ufc.reduce((s,x)=>s+x.point,0);
+
+lastCalculation={
+correct,q37,q38:totalKsw,q39:totalUfc,
+total:correct+q37+totalKsw+totalUfc,
+details,missing,ksw,ufc,mainHits
+};
+
+document.getElementById("calculation").innerHTML=`
+<h3>Wynik</h3>
+<div class="grid">
+<div class="scorebox">TAK/NIE<strong>${correct}/36</strong></div>
+<div class="scorebox">Nazwiska<strong>${q37+totalKsw+totalUfc}/18</strong></div>
+<div class="scorebox">Łącznie<strong>${lastCalculation.total}/54</strong></div>
+</div>
+<p class="muted">${missing.length?"Brak odpowiedzi: "+missing.join(", "):"Odczytano wszystkie odpowiedzi TAK/NIE."}</p>
+<h3>Pytanie 37</h3>
+<div class="result">${mainHits.length} trafionych zawodników — <b>${q37}/3 pkt</b></div>
+<h3>TAK/NIE – szczegóły</h3>
+<button class="secondary" onclick="toggleDetails()">Pokaż / ukryj odpowiedzi</button>
+<div id="answerDetails" style="display:none">
+${details.map(d=>`<div class="result">${d.number}. ${d.answer} — klucz: ${d.key} <b class="${d.correct?"good":"bad"}">${d.correct?"+1 pkt":d.answer==="Brak"?"BRAK":"0 pkt"}</b></div>`).join("")}
+</div>`;
+
+document.getElementById("nameReview").innerHTML=`
+<h3>KSW – ${totalKsw}/7 pkt (${ksw.length}/7 odczytanych)</h3>
+${renderNameResults(ksw,38)}
+<h3>UFC – ${totalUfc}/8 pkt (${ufc.length}/8 odczytanych)</h3>
+${renderNameResults(ufc,39)}
+<p class="small">Sprawdź pozycje oznaczone jako nierozpoznane lub powtórzone przed zapisem.</p>`;
+
+document.getElementById("saveArea").style.display="flex";
+}
+
 function renderNameResults(results,section){
- if(!results.length)return '<p class="warn">Nie znaleziono nazwisk w tej sekcji. Sprawdź format wklejonych odpowiedzi.</p>';
- return results.map((r,i)=>`
- <div class="result ${r.status!=="correct"?"pending":""}">
- <div class="row"><div><b>${escapeHtml(r.raw)}</b><div class="small">${r.status==="correct"?"Rozpoznano: "+r.matched:r.status==="duplicate"?"Powtórzone nazwisko: "+r.matched:"Nie rozpoznano – sprawdź ręcznie"}</div></div>
- <select id="override_${section}_${i}" onchange="overrideName(${section},${i},this.value)">
- <option value="auto" ${r.status==="correct"?"selected":""}>Automatycznie (${r.point} pkt)</option>
- <option value="1">Zalicz – 1 pkt</option>
- <option value="0">Nie zaliczaj – 0 pkt</option>
- </select></div></div>`).join("");
+if(!results.length)return '<p class="warn">Nie znaleziono nazwisk w tej sekcji.</p>';
+return results.map((r,i)=>`
+<div class="result ${r.status!=="correct"?"pending":""}">
+<div class="row">
+<div>
+<b>${escapeHtml(r.raw)}</b>
+<div class="small">${r.status==="correct"?"Rozpoznano: "+r.matched:r.status==="duplicate"?"Powtórzone nazwisko: "+r.matched:"Nie rozpoznano – sprawdź ręcznie"}</div>
+</div>
+<select id="override_${section}_${i}" onchange="overrideName(${section},${i},this.value)">
+<option value="auto" ${r.status==="correct"?"selected":""}>Automatycznie (${r.point} pkt)</option>
+<option value="1">Zalicz – 1 pkt</option>
+<option value="0">Nie zaliczaj – 0 pkt</option>
+</select>
+</div>
+</div>`).join("");
 }
+
 function overrideName(section,i,value){
- let arr=section===38?lastCalculation.ksw:lastCalculation.ufc;
- arr[i].override=value==="auto"?null:Number(value);
- arr[i].point=value==="auto"?(arr[i].status==="correct"?1:0):Number(value);
- recalcTotal();
+let arr=section===38?lastCalculation.ksw:lastCalculation.ufc;
+arr[i].override=value==="auto"?null:Number(value);
+arr[i].point=value==="auto"?(arr[i].status==="correct"?1:0):Number(value);
+recalcTotal();
 }
+
 function recalcTotal(){
- let c=lastCalculation;
- c.q38=c.ksw.reduce((s,x)=>s+x.point,0);
- c.q39=c.ufc.reduce((s,x)=>s+x.point,0);
- c.total=c.correct+c.q37+c.q38+c.q39;
- let boxes=document.querySelectorAll("#calculation .scorebox strong");
- if(boxes.length===3){boxes[1].textContent=(c.q37+c.q38+c.q39)+"/18";boxes[2].textContent=c.total+"/54"}
- document.querySelector("#nameReview h3").textContent="KSW – "+c.q38+"/7 pkt";
- document.querySelectorAll("#nameReview h3")[1].textContent="UFC – "+c.q39+"/8 pkt";
+let c=lastCalculation;
+c.q38=c.ksw.reduce((s,x)=>s+x.point,0);
+c.q39=c.ufc.reduce((s,x)=>s+x.point,0);
+c.total=c.correct+c.q37+c.q38+c.q39;
+let boxes=document.querySelectorAll("#calculation .scorebox strong");
+if(boxes.length===3){
+boxes[1].textContent=(c.q37+c.q38+c.q39)+"/18";
+boxes[2].textContent=c.total+"/54";
 }
+document.querySelector("#nameReview h3").textContent="KSW – "+c.q38+"/7 pkt ("+c.ksw.length+"/7 odczytanych)";
+document.querySelectorAll("#nameReview h3")[1].textContent="UFC – "+c.q39+"/8 pkt ("+c.ufc.length+"/8 odczytanych)";
+}
+
 function toggleDetails(){
- let el=document.getElementById("answerDetails");el.style.display=el.style.display==="none"?"block":"none";
+let el=document.getElementById("answerDetails");
+el.style.display=el.style.display==="none"?"block":"none";
 }
+
 function savePlayer(){
- let nick=document.getElementById("nickname").value.trim();
- if(!nick){alert("Wpisz nick uczestnika.");return}
- if(!lastCalculation){calculate();return}
- let c=lastCalculation;
- let data={id:document.getElementById("editId").value||String(Date.now()),nick,answers:document.getElementById("answers").value,correct:c.correct,q37:c.q37,q38:c.q38,q39:c.q39,total:c.total,details:c.details,ksw:c.ksw,ufc:c.ufc,updated:new Date().toISOString()};
- let index=players.findIndex(p=>p.id===data.id);
- if(index>=0)players[index]=data;else players.push(data);
- persist();clearForm();showPage("ranking");
+let nick=document.getElementById("nickname").value.trim();
+if(!nick){alert("Wpisz nick uczestnika.");return}
+if(!lastCalculation){calculate();return}
+let c=lastCalculation;
+let data={
+id:document.getElementById("editId").value||String(Date.now()),
+nick,answers:document.getElementById("answers").value,
+correct:c.correct,q37:c.q37,q38:c.q38,q39:c.q39,
+total:c.total,details:c.details,ksw:c.ksw,ufc:c.ufc,
+updated:new Date().toISOString()
+};
+let index=players.findIndex(p=>p.id===data.id);
+if(index>=0)players[index]=data;else players.push(data);
+persist();clearForm();showPage("ranking");
 }
+
 function clearForm(){
- ["editId","nickname","answers"].forEach(id=>document.getElementById(id).value="");
- ["q37","q38","q39"].forEach(id=>document.getElementById(id).value=0);
- document.getElementById("calculation").innerHTML="";
- document.getElementById("nameReview").innerHTML="";
- document.getElementById("saveArea").style.display="none";
- document.getElementById("formTitle").textContent="Dodaj uczestnika";
- lastCalculation=null;
+["editId","nickname","answers"].forEach(id=>document.getElementById(id).value="");
+document.getElementById("calculation").innerHTML="";
+document.getElementById("nameReview").innerHTML="";
+document.getElementById("saveArea").style.display="none";
+document.getElementById("formTitle").textContent="Dodaj uczestnika";
+lastCalculation=null;
 }
+
 function renderRanking(){
- players.sort((a,b)=>b.total-a.total||a.nick.localeCompare(b.nick,"pl"));
- document.getElementById("totalPlayers").textContent=players.length;
- document.getElementById("playerCount").textContent=players.length+" graczy";
- document.getElementById("bestScore").textContent=players.length?players[0].total:0;
- document.getElementById("averageScore").textContent=players.length?(players.reduce((s,p)=>s+p.total,0)/players.length).toFixed(1):0;
- document.getElementById("rankingList").innerHTML=players.length?players.map((p,i)=>`
- <div class="player"><div><span class="muted">#${i+1}</span> <span class="playername" onclick="openProfile('${p.id}')">${escapeHtml(p.nick)}</span></div><div class="points">${p.total}/54 pkt</div></div>`).join(""):"<p class='muted'>Brak uczestników.</p>";
+players.sort((a,b)=>b.total-a.total||a.nick.localeCompare(b.nick,"pl"));
+document.getElementById("totalPlayers").textContent=players.length;
+document.getElementById("playerCount").textContent=players.length+" graczy";
+document.getElementById("bestScore").textContent=players.length?players[0].total:0;
+document.getElementById("averageScore").textContent=players.length?(players.reduce((s,p)=>s+p.total,0)/players.length).toFixed(1):0;
+document.getElementById("rankingList").innerHTML=players.length?players.map((p,i)=>`
+<div class="player">
+<div><span class="muted">#${i+1}</span> <span class="playername" onclick="openProfile('${p.id}')">${escapeHtml(p.nick)}</span></div>
+<div class="points">${p.total}/54 pkt</div>
+</div>`).join(""):"<p class='muted'>Brak uczestników.</p>";
 }
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function escapeHtml(s){
+return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
 function openProfile(id){
- currentId=id;let p=players.find(x=>x.id===id);if(!p)return;
- document.getElementById("profileName").textContent=p.nick;
- document.getElementById("profileContent").innerHTML=`
- <div class="grid"><div class="scorebox">Łącznie<strong>${p.total}/54</strong></div><div class="scorebox">TAK/NIE<strong>${p.correct}/36</strong></div><div class="scorebox">Nazwiska<strong>${p.q37+p.q38+p.q39}/18</strong></div></div>
- <h3>Szczegółowa punktacja</h3>
- <div class="result">Main event: ${p.q37}/3 pkt</div><div class="result">KSW: ${p.q38}/7 pkt</div><div class="result">UFC: ${p.q39}/8 pkt</div>
- <h3>Odpowiedzi TAK/NIE</h3>
- ${(p.details||[]).map(d=>`<div class="result">${d.number}. ${d.answer} — klucz: ${d.key} <b class="${d.correct?"good":"bad"}">${d.correct?"+1 pkt":d.answer==="Brak"?"BRAK":"0 pkt"}</b></div>`).join("")}
- <h3>Rozliczone nazwiska KSW</h3>${(p.ksw||[]).map(x=>`<div class="result">${escapeHtml(x.raw)} – ${x.point} pkt</div>`).join("")}
- <h3>Rozliczone nazwiska UFC</h3>${(p.ufc||[]).map(x=>`<div class="result">${escapeHtml(x.raw)} – ${x.point} pkt</div>`).join("")}`;
- showPage("profile");
+currentId=id;
+let p=players.find(x=>x.id===id);
+if(!p)return;
+document.getElementById("profileName").textContent=p.nick;
+document.getElementById("profileContent").innerHTML=`
+<div class="grid">
+<div class="scorebox">Łącznie<strong>${p.total}/54</strong></div>
+<div class="scorebox">TAK/NIE<strong>${p.correct}/36</strong></div>
+<div class="scorebox">Nazwiska<strong>${p.q37+p.q38+p.q39}/18</strong></div>
+</div>
+<h3>Szczegółowa punktacja</h3>
+<div class="result">Main event: ${p.q37}/3 pkt</div>
+<div class="result">KSW: ${p.q38}/7 pkt</div>
+<div class="result">UFC: ${p.q39}/8 pkt</div>
+<h3>Odpowiedzi TAK/NIE</h3>
+${(p.details||[]).map(d=>`<div class="result">${d.number}. ${d.answer} — klucz: ${d.key} <b class="${d.correct?"good":"bad"}">${d.correct?"+1 pkt":d.answer==="Brak"?"BRAK":"0 pkt"}</b></div>`).join("")}
+<h3>KSW</h3>
+${(p.ksw||[]).map(x=>`<div class="result">${escapeHtml(x.raw)} – ${x.point} pkt</div>`).join("")}
+<h3>UFC</h3>
+${(p.ufc||[]).map(x=>`<div class="result">${escapeHtml(x.raw)} – ${x.point} pkt</div>`).join("")}`;
+showPage("profile");
 }
+
 function editCurrent(){
- let p=players.find(x=>x.id===currentId);if(!p)return;
- document.getElementById("editId").value=p.id;
- document.getElementById("nickname").value=p.nick;
- document.getElementById("answers").value=p.answers;
- document.getElementById("formTitle").textContent="Edytuj uczestnika";
- showPage("add");calculate();
+let p=players.find(x=>x.id===currentId);
+if(!p)return;
+document.getElementById("editId").value=p.id;
+document.getElementById("nickname").value=p.nick;
+document.getElementById("answers").value=p.answers;
+document.getElementById("formTitle").textContent="Edytuj uczestnika";
+showPage("add");
+calculate();
 }
+
 function deleteCurrent(){
- if(!confirm("Usunąć uczestnika?"))return;
- players=players.filter(p=>p.id!==currentId);persist();showPage("ranking");
+if(!confirm("Usunąć uczestnika?"))return;
+players=players.filter(p=>p.id!==currentId);
+persist();showPage("ranking");
 }
+
 function exportData(){
- let blob=new Blob([JSON.stringify(players,null,2)],{type:"application/json"});
- let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mma-contest-2026.json";a.click();URL.revokeObjectURL(a.href);
+let blob=new Blob([JSON.stringify(players,null,2)],{type:"application/json"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="mma-contest-2026.json";
+a.click();
+URL.revokeObjectURL(a.href);
 }
+
 function importData(event){
- let file=event.target.files[0];if(!file)return;
- let reader=new FileReader();
- reader.onload=()=>{try{let data=JSON.parse(reader.result);if(!Array.isArray(data))throw 0;if(!confirm("Zastąpić aktualną bazę?"))return;players=data;persist();renderRanking();alert("Zaimportowano bazę.");}catch(e){alert("Nieprawidłowy plik.");}};
- reader.readAsText(file);event.target.value="";
+let file=event.target.files[0];
+if(!file)return;
+let reader=new FileReader();
+reader.onload=()=>{
+try{
+let data=JSON.parse(reader.result);
+if(!Array.isArray(data))throw 0;
+if(!confirm("Zastąpić aktualną bazę?"))return;
+players=data;persist();renderRanking();alert("Zaimportowano bazę.");
+}catch(e){alert("Nieprawidłowy plik.")}
+};
+reader.readAsText(file);
+event.target.value="";
 }
+
 renderRanking();
 </script>
 </body>
