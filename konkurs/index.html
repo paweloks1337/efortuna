@@ -66,8 +66,8 @@ textarea{min-height:290px;resize:vertical;line-height:1.5}
 2. Nie
 ...
 37. Topuria vs Gaethje
-38. Ciężka: ... Półciężka: ...
-39. Ciężka: ... Półciężka: ..."></textarea>
+38. Ciężka: ...
+39. Ciężka: ..."></textarea>
 
 <div class="actions">
 <button onclick="calculate()">Przelicz i pokaż podgląd</button>
@@ -95,6 +95,12 @@ textarea{min-height:290px;resize:vertical;line-height:1.5}
 <div class="scorebox">Najlepszy wynik<strong id="bestScore">0</strong></div>
 <div class="scorebox">Średnia<strong id="averageScore">0</strong></div>
 </div>
+
+<div class="actions">
+<button onclick="recalculateAll()">🔄 Ponownie rozlicz wszystkich</button>
+</div>
+
+<p class="small">Ponowne rozliczenie zastępuje dotychczasowe wyniki nowymi. Nie nalicza punktów podwójnie.</p>
 
 <div id="rankingList"></div>
 </div>
@@ -141,7 +147,6 @@ const KEY=[
 ];
 
 // KSW – 7 POPRAWNYCH ODPOWIEDZI
-
 const KSW=[
 {name:"Philip De Fries",aliases:["de fries","phil de fries","philip de fries","fries"]},
 {name:"Bartosz Leśko",aliases:["lesko","bartos lesko","bartosz lesko"]},
@@ -151,7 +156,6 @@ const KSW=[
 {name:"Patryk Kaczmarczyk",aliases:["kaczmarczyk","patryk kaczmarczyk"]},
 {name:"Vitalii Yakymenko",aliases:["yakymenko","yakimenko","vitalii yakymenko","vitaliy yakymenko"]}
 ];
-
 
 // UFC – 8 POPRAWNYCH ODPOWIEDZI
 const UFC=[
@@ -235,8 +239,6 @@ return score>=0.76?{player:best,score}:null;
 }
 
 // WYCIĄGANIE ODPOWIEDZI KSW I UFC
-// Obsługuje kategorie wagowe wpisane w jednej linii.
-
 function extractNames(text){
 let lines=text.split(/\r?\n/);
 let sections={37:[],38:[],39:[]};
@@ -456,8 +458,6 @@ ${renderNameResults(ufc,39)}
 document.getElementById("saveArea").style.display="flex";
 }
 
-// WYŚWIETLANIE ODPOWIEDZI Z KLUCZA W NAWIASIE
-
 function renderNameResults(results,section){
 
 if(!results.length){
@@ -604,6 +604,87 @@ document.getElementById("formTitle").textContent="Dodaj uczestnika";
 lastCalculation=null;
 }
 
+// PONOWNE ROZLICZENIE WSZYSTKICH UCZESTNIKÓW
+
+function recalculateAll(){
+
+if(players.length===0){
+alert("Brak uczestników do rozliczenia.");
+return;
+}
+
+let eligible=players.filter(p=>typeof p.answers==="string"&&p.answers.trim());
+
+if(eligible.length===0){
+alert("Nie znaleziono zapisanych odpowiedzi uczestników.");
+return;
+}
+
+if(!confirm(
+"Ponownie rozliczyć "+eligible.length+" uczestników?\n\n"+
+"Dotychczasowe wyniki zostaną zastąpione nowymi.\n"+
+"Ręczne korekty nazwisk zostaną zastąpione automatycznym rozliczeniem."
+)){
+return;
+}
+
+let updated=0;
+let skipped=0;
+
+for(let p of players){
+
+if(typeof p.answers!=="string"||!p.answers.trim()){
+skipped++;
+continue;
+}
+
+// Ustaw odpowiedzi konkretnego uczestnika
+document.getElementById("answers").value=p.answers;
+
+// Wykonaj ponowne rozliczenie
+calculate();
+
+if(!lastCalculation){
+skipped++;
+continue;
+}
+
+let c=lastCalculation;
+
+// Zapisz nowe wyniki zamiast starych
+p.correct=c.correct;
+p.q37=c.q37;
+p.q38=c.q38;
+p.q39=c.q39;
+p.total=c.total;
+
+p.details=c.details;
+p.ksw=c.ksw;
+p.ufc=c.ufc;
+
+p.updated=new Date().toISOString();
+
+updated++;
+}
+
+// Zapisz całą bazę
+persist();
+
+// Wyczyść tymczasowy podgląd
+clearForm();
+
+// Odśwież ranking
+renderRanking();
+
+// Komunikat
+alert(
+"Ponowne rozliczenie zakończone!\n\n"+
+"Zaktualizowano: "+updated+" uczestników.\n"+
+"Pominięto: "+skipped+" uczestników."
+);
+
+}
+
 function renderRanking(){
 
 players.sort((a,b)=>b.total-a.total||a.nick.localeCompare(b.nick,"pl"));
@@ -724,34 +805,34 @@ if(!file)return;
 
 let reader=new FileReader();
 
-reader.onload=()=>{
+reader.onload= () => {
 
 try{
 
 let data=JSON.parse(reader.result);
 
-if(!Array.isArray(data))throw 0;
+if (!Array.isArray(data))throw 0;
 
-if(!confirm("Zastąpić aktualną bazę?"))return;
+if (!confirm("Zastąpić aktualną bazę?"))return;
 
 players=data;
+
 persist();
+
 renderRanking();
 
 alert("Zaimportowano bazę.");
 
-}catch(e){
-alert("Nieprawidłowy plik.");
-}
+}catch(e){ alert("Nieprawidłowy plik."); }
 
 };
 
-reader.readAsText(file);
-event.target.value="";
-}
+reader.readAsText(file); event.target.value=""; }
 
 renderRanking();
 
 </script>
+
 </body>
+
 </html>
