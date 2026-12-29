@@ -1,7 +1,8 @@
 
 /* ZŁOTE EMROSY 2026 — konfiguracja */
-const SUPABASE_URL = 'UZUPELNIJ_SUPABASE_URL';
-const SUPABASE_ANON_KEY = 'UZUPELNIJ_SUPABASE_ANON_KEY';
+const SUPABASE_URL = 'https://ksrcojuduynkryhqtxzq.supabase.co';
+
+const SUPABASE_ANON_KEY = 'sb_publishable_B6oXUGeFhj2ZPrj9dtK5xQ_adfpc3A1';
 
 const sbReady =
   SUPABASE_URL.startsWith('https://') &&
