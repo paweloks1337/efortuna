@@ -1,0 +1,187 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel administratora | Złote Emrosy 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0b0b10;
+      color: #f4f4f5;
+      font-family: Arial, sans-serif;
+    }
+    header {
+      padding: 22px 5%;
+      background: #14141c;
+      border-bottom: 1px solid #292936;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header span { color: #b6a0ff; }
+    main { max-width: 1100px; margin: auto; padding: 25px 16px 60px; }
+    .card {
+      background: #15151e;
+      border: 1px solid #292936;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    h2 { font-size: 18px; margin: 0 0 16px; }
+    h3 { font-size: 15px; margin: 20px 0 10px; color: #c4b5fd; }
+    p { color: #a1a1aa; line-height: 1.5; }
+    input, textarea, select {
+      width: 100%;
+      background: #0d0d14;
+      border: 1px solid #343443;
+      color: white;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 6px 0 12px;
+      font: inherit;
+    }
+    textarea { min-height: 75px; resize: vertical; }
+    button {
+      background: #7655df;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 4px 4px 4px 0;
+    }
+    button:hover { filter: brightness(1.15); }
+    button.secondary { background: #343443; }
+    button.danger { background: #a83249; }
+    button.green { background: #16794b; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stat {
+      background: #0d0d14;
+      border: 1px solid #292936;
+      padding: 16px;
+      border-radius: 10px;
+    }
+    .stat strong { display: block; font-size: 25px; color: #c4b5fd; }
+    .stat small { color: #a1a1aa; }
+    .item {
+      padding: 13px;
+      border: 1px solid #30303c;
+      background: #101018;
+      border-radius: 9px;
+      margin: 9px 0;
+    }
+    .item-title { font-weight: bold; margin-bottom: 5px; }
+    .muted { color: #a1a1aa; font-size: 13px; }
+    .status { padding: 10px 12px; border-radius: 8px; margin: 12px 0; background: #20202b; }
+    .hidden { display: none !important; }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 20px;
+      background: #29233d;
+      color: #c4b5fd;
+      margin-left: 6px;
+    }
+    .vote-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #292936;
+    }
+    @media(max-width:650px) {
+      .row, .stats { grid-template-columns: 1fr; }
+      header { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏆 ZŁOTE EMROSY <span>2026</span></h1>
+    <div class="top-actions">
+      <button class="secondary" id="backBtn">Strona głosowania</button>
+      <button class="danger hidden" id="logoutBtn">Wyloguj</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" id="loginCard">
+      <h2>Panel administratora</h2>
+      <p>Zaloguj się przez Discord, aby zarządzać głosowaniem.</p>
+      <button id="loginBtn">Zaloguj przez Discord</button>
+    </section>
+
+    <section id="adminApp" class="hidden">
+      <div class="card">
+        <h2>Witaj w panelu administratora</h2>
+        <p id="userInfo">Sprawdzanie konta...</p>
+        <div class="status" id="globalStatus">Ładowanie danych...</div>
+      </div>
+
+      <div class="card">
+        <h2>Statystyki</h2>
+        <div class="stats">
+          <div class="stat"><strong id="statCategories">0</strong><small>Kategorie</small></div>
+          <div class="stat"><strong id="statNominees">0</strong><small>Nominowani</small></div>
+          <div class="stat"><strong id="statVotes">0</strong><small>Oddane głosy</small></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Głosowanie</h2>
+        <p>Kontroluj możliwość oddawania głosów na stronie.</p>
+        <div id="votingStatus" class="status">Sprawdzanie...</div>
+        <button class="green" id="openVotingBtn">Otwórz głosowanie</button>
+        <button class="danger" id="closeVotingBtn">Zamknij głosowanie</button>
+      </div>
+
+      <div class="card">
+        <h2>Kategorie</h2>
+        <input id="categoryName" placeholder="Nazwa kategorii">
+        <textarea id="categoryDescription" placeholder="Opis kategorii (opcjonalnie)"></textarea>
+        <input id="categoryOrder" type="number" value="0" placeholder="Kolejność">
+        <input id="categoryEditId" type="hidden">
+        <button id="saveCategoryBtn">Dodaj kategorię</button>
+        <button class="secondary hidden" id="cancelCategoryEditBtn">Anuluj edycję</button>
+        <div id="categoriesList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Nominowani</h2>
+        <label for="nomineeCategory">Kategoria</label>
+        <select id="nomineeCategory"></select>
+        <input id="nomineeName" placeholder="Nazwa / nick nominowanego">
+        <input id="nomineeAvatar" placeholder="Adres URL avatara (opcjonalnie)">
+        <textarea id="nomineeDescription" placeholder="Opis nominowanego (opcjonalnie)"></textarea>
+        <input id="nomineeEditId" type="hidden">
+        <button id="saveNomineeBtn">Dodaj nominowanego</button>
+        <button class="secondary hidden" id="cancelNomineeEditBtn">Anuluj edycję</button>
+        <div id="nomineesList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Wyniki głosowania</h2>
+        <p>Liczba głosów oddanych na poszczególnych nominowanych.</p>
+        <button class="secondary" id="refreshResultsBtn">Odśwież wyniki</button>
+        <div id="resultsList"></div>
+      </div>
+    </section>
+
+    <div id="message" class="status hidden"></div>
+  </main>
+
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>
