@@ -1,3 +1,4 @@
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -55,10 +56,11 @@ Deno.serve(async (req) => {
       auth: { persistSession: false },
     });
 
-    // Sprawdzenie profilu i dostępu VIP
+    // Pobranie profilu użytkownika.
+    // Nie wymagamy już weryfikacji VIP.
     const { data: profile, error: profileError } = await admin
       .from("profiles")
-      .select("id, discord_id, username, vip_verified")
+      .select("id, discord_id, username")
       .eq("id", user.id)
       .single();
 
@@ -66,11 +68,7 @@ Deno.serve(async (req) => {
       return json({ message: "Nie znaleziono profilu użytkownika." }, 403);
     }
 
-    if (!profile.vip_verified) {
-      return json({ message: "Głosowanie dostępne tylko dla VIP." }, 403);
-    }
-
-    // Sprawdzenie, czy głosowanie jest otwarte
+    // Sprawdzenie, czy głosowanie jest otwarte.
     const { data: setting, error: settingError } = await admin
       .from("app_settings")
       .select("value")
@@ -90,7 +88,7 @@ Deno.serve(async (req) => {
       return json({ message: "Nie przesłano głosów." }, 400);
     }
 
-    // Pobranie aktywnych kategorii
+    // Pobranie aktywnych kategorii.
     const { data: categories, error: categoriesError } = await admin
       .from("categories")
       .select("id, name")
@@ -102,7 +100,7 @@ Deno.serve(async (req) => {
       return json({ message: "Brak aktywnych kategorii." }, 400);
     }
 
-    // Wymagany jeden głos w każdej aktywnej kategorii
+    // Jeden głos w każdej aktywnej kategorii.
     if (votes.length !== categories.length) {
       return json({
         message: "Musisz zagłosować we wszystkich aktywnych kategoriach.",
@@ -126,10 +124,13 @@ Deno.serve(async (req) => {
       return json({ message: "Nieprawidłowa kategoria." }, 400);
     }
 
-    // Sprawdzenie nominowanych
+    // Sprawdzenie nominowanych.
     const nomineeIds = votes.map((vote) => vote.nominee_id);
 
-    if (nomineeIds.some((id) => typeof id !== "string")) {
+    if (
+      nomineeIds.some((id) => typeof id !== "string") ||
+      new Set(nomineeIds).size !== nomineeIds.length
+    ) {
       return json({ message: "Nieprawidłowy nominowany." }, 400);
     }
 
@@ -159,7 +160,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Przygotowanie wszystkich głosów do jednego zapisu
+    // Zapis wszystkich głosów.
     const rows = votes.map((vote) => ({
       user_id: user.id,
       category_id: vote.category_id,
@@ -180,7 +181,7 @@ Deno.serve(async (req) => {
       throw insertError;
     }
 
-    // Opcjonalna synchronizacja z Google Sheets
+    // Opcjonalna synchronizacja z Google Sheets.
     const sheetsUrl = Deno.env.get("GOOGLE_SHEETS_WEBHOOK_URL");
     const sheetsSecret = Deno.env.get("GOOGLE_SHEETS_WEBHOOK_SECRET");
 
