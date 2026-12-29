@@ -33,7 +33,7 @@ function toast(message, error = false) {
   element.classList.toggle("error", error);
 
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => element.classList.remove("show"), 5000);
+  toast.timer = setTimeout(() => element.classList.remove("show"), 7000);
 }
 
 function setText(id, value) {
@@ -71,7 +71,7 @@ async function logout() {
   const { error } = await db.auth.signOut();
 
   if (error) {
-    toast("Nie udało się wylogować.", true);
+    toast("Nie udało się wylogować: " + error.message, true);
     return;
   }
 
@@ -89,7 +89,7 @@ async function loadProfile() {
 
   if (error) {
     console.error("Profile error:", error);
-    toast("Nie udało się pobrać profilu użytkownika.", true);
+    toast("Nie udało się pobrać profilu: " + error.message, true);
     return null;
   }
 
@@ -155,13 +155,13 @@ async function loadData() {
   ]);
 
   if (categoryResult.error) {
-    console.error(categoryResult.error);
+    console.error("Categories error:", categoryResult.error);
     toast("Nie udało się pobrać kategorii.", true);
     return;
   }
 
   if (nomineeResult.error) {
-    console.error(nomineeResult.error);
+    console.error("Nominees error:", nomineeResult.error);
     toast("Nie udało się pobrać nominowanych.", true);
     return;
   }
@@ -312,6 +312,42 @@ function updateInterface() {
   updateSelectionCount();
 }
 
+async function getFunctionErrorDetails(error) {
+  const details = {
+    status: error?.context?.status || null,
+    message: error?.message || "Nieznany błąd Edge Function"
+  };
+
+  console.error("EDGE FUNCTION ERROR:", error);
+
+  if (error?.context && typeof error.context.clone === "function") {
+    try {
+      const raw = await error.context.clone().text();
+
+      console.error("EDGE FUNCTION RESPONSE:", raw);
+
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+
+          details.message =
+            parsed.error ||
+            parsed.message ||
+            parsed.msg ||
+            parsed.details ||
+            raw;
+        } catch {
+          details.message = raw;
+        }
+      }
+    } catch (readError) {
+      console.error("Nie udało się odczytać odpowiedzi:", readError);
+    }
+  }
+
+  return details;
+}
+
 async function submitVotes() {
   if (!currentUser) {
     toast("Najpierw zaloguj się przez Discord.", true);
@@ -341,31 +377,26 @@ async function submitVotes() {
   }
 
   try {
+    console.log("Wysyłanie głosów:", votes);
+
     const { data, error } = await db.functions.invoke("submit-vote", {
       body: { votes }
     });
 
     if (error) {
-      console.error("Submit error:", error);
+      const details = await getFunctionErrorDetails(error);
 
-      let message = error.message || "Nieznany błąd";
+      const statusText = details.status
+        ? `HTTP ${details.status}: `
+        : "";
 
-      if (error.context) {
-        try {
-          const response = await error.context.clone().json();
-          message = response.error || response.message || message;
-        } catch {
-          try {
-            const responseText = await error.context.clone().text();
-            if (responseText) message = responseText;
-          } catch {}
-        }
-      }
+      console.error("Ostateczny błąd głosowania:", details);
 
-      console.error("Szczegóły błędu:", message);
-      toast(message, true);
+      toast(statusText + details.message, true);
       return;
     }
+
+    console.log("Odpowiedź submit-vote:", data);
 
     if (!data?.success) {
       toast(data?.error || "Nie udało się zapisać głosów.", true);
@@ -376,6 +407,7 @@ async function submitVotes() {
     setHidden("submitArea", true);
     setText("voteStatus", "Głosy zostały zapisane");
     renderCategories();
+
     toast("Twoje głosy zostały zapisane. Dziękujemy!");
 
   } catch (error) {
@@ -451,10 +483,12 @@ async function toggleVoting() {
     key: "voting_open",
     value: newValue,
     updated_at: new Date().toISOString()
+  }, {
+    onConflict: "key"
   });
 
   if (error) {
-    console.error(error);
+    console.error("Toggle voting error:", error);
     toast("Nie udało się zmienić statusu: " + error.message, true);
     return;
   }
