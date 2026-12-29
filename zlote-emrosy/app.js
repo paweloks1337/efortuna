@@ -1,16 +1,9 @@
+/* ZŁOTE EMROSY 2026 */
 
-/* ZŁOTE EMROSY 2026 — konfiguracja */
 const SUPABASE_URL = 'https://ksrcojuduynkryhqtxzq.supabase.co';
-
 const SUPABASE_ANON_KEY = 'sb_publishable_B6oXUGeFhj2ZPrj9dtK5xQ_adfpc3A1';
 
-const sbReady =
-  SUPABASE_URL.startsWith('https://') &&
-  !SUPABASE_ANON_KEY.startsWith('UZUPELNIJ');
-
-const db = sbReady
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let currentUser = null;
 let currentProfile = null;
@@ -35,7 +28,7 @@ function esc(s = '') {
     '>': '&gt;',
     '"': '&quot;',
     "'": '&#39;'
-  }[c]));
+  })[c]);
 }
 
 function avatar(url) {
@@ -51,9 +44,7 @@ $('mobileMenu').addEventListener('click', () =>
 );
 
 document.querySelectorAll('#nav a').forEach(a =>
-  a.addEventListener('click', () =>
-    $('nav').classList.remove('open')
-  )
+  a.addEventListener('click', () => $('nav').classList.remove('open'))
 );
 
 $('loginBtn').onclick = login;
@@ -62,11 +53,6 @@ $('logoutBtn').onclick = logout;
 $('submitVotes').onclick = submitVotes;
 
 async function login() {
-  if (!db) {
-    toast('Najpierw uzupełnij URL i klucz Supabase w app.js.');
-    return;
-  }
-
   const { error } = await db.auth.signInWithOAuth({
     provider: 'discord',
     options: {
@@ -79,29 +65,15 @@ async function login() {
 }
 
 async function logout() {
-  if (db) await db.auth.signOut();
-
+  await db.auth.signOut();
   currentUser = null;
   currentProfile = null;
-
   renderAuth();
   renderCategories();
 }
 
 async function init() {
-  if (!db) {
-    setStatus('Wymaga konfiguracji Supabase');
-    $('accessPanel').classList.remove('hidden');
-
-    $('categories').innerHTML =
-      '<div class="empty-state">Projekt gotowy do konfiguracji. Uzupełnij dane Supabase w app.js i ustaw Discord OAuth zgodnie z README.</div>';
-
-    return;
-  }
-
-  const {
-    data: { session }
-  } = await db.auth.getSession();
+  const { data: { session } } = await db.auth.getSession();
 
   if (session) {
     currentUser = session.user;
@@ -110,11 +82,11 @@ async function init() {
     setStatus('Zaloguj się przez Discord');
   }
 
-  db.auth.onAuthStateChange(async (_event, session) => {
+  db.auth.onAuthStateChange((_event, session) => {
     currentUser = session?.user || null;
 
     if (currentUser) {
-      await afterLogin();
+      setTimeout(afterLogin, 0);
     } else {
       currentProfile = null;
       renderAuth();
@@ -125,30 +97,26 @@ async function init() {
   await loadPublicData();
 }
 
+/* Logowanie bez weryfikacji VIP */
 async function afterLogin() {
-  renderAuth();
-  setStatus('Weryfikacja roli VIP…');
+  if (!currentUser) return;
 
-  const { data, error } =
-    await db.functions.invoke('verify-vip');
+  const { data: profile, error } = await db
+    .from('profiles')
+    .select('username, discord_id, is_admin')
+    .eq('id', currentUser.id)
+    .maybeSingle();
 
   if (error) {
-    toast('Nie udało się zweryfikować roli VIP.');
-    setStatus('Niezweryfikowany');
-    currentProfile = null;
-  } else {
-    currentProfile = data?.profile || null;
-
-    setStatus(
-      data?.eligible
-        ? 'Dostęp VIP aktywny'
-        : 'Brak dostępu VIP'
-    );
-
-    if (!data?.eligible) {
-      toast(data?.message || 'Wymagana rola VIP na serwerze.');
-    }
+    toast('Nie udało się pobrać profilu: ' + error.message);
+    return;
   }
+
+  currentProfile = profile || {
+    is_admin: false
+  };
+
+  setStatus('Zalogowano przez Discord');
 
   await loadPublicData();
   renderAuth();
@@ -169,14 +137,12 @@ function renderAuth() {
       )
     : '';
 
-  $('accessPanel').classList.toggle(
-    'hidden',
-    !!currentProfile?.vip_verified
-  );
+  // Dostęp do głosowania wymaga wyłącznie logowania.
+  $('accessPanel').classList.toggle('hidden', logged);
 
   $('submitArea').classList.toggle(
     'hidden',
-    !currentProfile?.vip_verified || !votingOpen
+    !logged || !votingOpen
   );
 
   $('admin').classList.toggle(
@@ -186,8 +152,6 @@ function renderAuth() {
 }
 
 async function loadPublicData() {
-  if (!db) return;
-
   const [c, n, s] = await Promise.all([
     db.from('categories')
       .select('*')
@@ -205,13 +169,17 @@ async function loadPublicData() {
       .maybeSingle()
   ]);
 
-  if (!c.error) categories = c.data || [];
-  if (!n.error) nominees = n.data || [];
+  if (c.error) toast('Błąd kategorii: ' + c.error.message);
+  else categories = c.data || [];
+
+  if (n.error) toast('Błąd nominowanych: ' + n.error.message);
+  else nominees = n.data || [];
 
   votingOpen = s.data?.value === true;
 
   renderCategories();
   renderDirectory();
+  renderAuth();
 
   if (currentProfile?.is_admin) {
     $('adminVoteState').textContent =
@@ -225,7 +193,7 @@ async function loadPublicData() {
 }
 
 function renderCategories() {
-  const allowed = !!currentProfile?.vip_verified;
+  const allowed = !!currentUser;
   const root = $('categories');
 
   if (!categories.length) {
@@ -240,7 +208,6 @@ function renderCategories() {
     return `
       <article class="category-card">
         <h3>${esc(c.name)}</h3>
-
         <div class="nominee-list">
           ${
             list.length
@@ -255,13 +222,11 @@ function renderCategories() {
                     ${selections[c.id] === n.id ? 'checked' : ''}
                     ${!allowed || !votingOpen ? 'disabled' : ''}
                   >
-
                   <img
                     src="${esc(avatar(n.avatar_url))}"
                     alt=""
                     onerror="this.src='https://cdn.discordapp.com/embed/avatars/0.png'"
                   >
-
                   <span>${esc(n.display_name)}</span>
                 </label>
               `).join('')
@@ -309,23 +274,19 @@ function renderDirectory() {
         alt=""
         onerror="this.src='https://cdn.discordapp.com/embed/avatars/0.png'"
       >
-
       <div>
         <b>${esc(n.display_name)}</b>
-        <small>
-          ${esc(
-            categories.find(c => c.id === n.category_id)?.name ||
-            'Nominowany'
-          )}
-        </small>
+        <small>${esc(
+          categories.find(c => c.id === n.category_id)?.name || 'Nominowany'
+        )}</small>
       </div>
     </div>
   `).join('');
 }
 
 async function submitVotes() {
-  if (!currentUser || !currentProfile?.vip_verified) {
-    toast('Głosowanie dostępne wyłącznie dla VIP.');
+  if (!currentUser) {
+    toast('Zaloguj się przez Discord, aby głosować.');
     return;
   }
 
@@ -349,10 +310,10 @@ async function submitVotes() {
   $('submitVotes').disabled = true;
   $('submitVotes').textContent = 'Zapisywanie…';
 
-  const { data, error } =
-    await db.functions.invoke('submit-vote', {
-      body: { votes }
-    });
+  const { data, error } = await db.functions.invoke(
+    'submit-vote',
+    { body: { votes } }
+  );
 
   $('submitVotes').disabled = false;
   $('submitVotes').textContent = 'Zapisz moje głosy';
@@ -418,15 +379,14 @@ $('nomineeForm').addEventListener('submit', async e => {
 $('toggleVoting').onclick = async () => {
   if (!currentProfile?.is_admin) return;
 
-  const { error } = await db.from('app_settings').upsert(
-    {
+  const { error } = await db
+    .from('app_settings')
+    .upsert({
       key: 'voting_open',
       value: !votingOpen
-    },
-    {
+    }, {
       onConflict: 'key'
-    }
-  );
+    });
 
   if (error) {
     toast(error.message);
