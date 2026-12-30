@@ -15,7 +15,7 @@ let votingOpen = false;
 let hasSubmitted = false;
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -47,12 +47,15 @@ function setHidden(id, hidden) {
 function updateSelectionCount() {
   const count = Object.keys(selections).length;
 
-  setText("selectionCount", `Wybrano ${count} z ${categories.length} kategorii`);
+  setText(
+    "selectionCount",
+    `Wybrano ${count} z ${categories.length} kategorii`
+  );
 
   const button = $("submitVotes");
+
   if (button) {
-    button.disabled =
-      count !== categories.length || !votingOpen || hasSubmitted;
+    button.disabled = count === 0 || !votingOpen || hasSubmitted;
   }
 }
 
@@ -64,7 +67,9 @@ async function login() {
     }
   });
 
-  if (error) toast("Nie udało się rozpocząć logowania: " + error.message, true);
+  if (error) {
+    toast("Nie udało się rozpocząć logowania: " + error.message, true);
+  }
 }
 
 async function logout() {
@@ -89,7 +94,7 @@ async function loadProfile() {
 
   if (error) {
     console.error("Profile error:", error);
-    toast("Nie udało się pobrać profilu: " + error.message, true);
+    toast("Nie udało się pobrać profilu użytkownika.", true);
     return null;
   }
 
@@ -111,6 +116,7 @@ async function loadVotingStatus() {
   if (error) {
     console.error("Voting status error:", error);
     votingOpen = false;
+    toast("Nie udało się sprawdzić statusu głosowania: " + error.message, true);
   } else {
     votingOpen = data?.value === true;
   }
@@ -130,6 +136,7 @@ function updateVotingStatus() {
   );
 
   const button = $("toggleVoting");
+
   if (button) {
     button.textContent = votingOpen
       ? "Zamknij głosowanie"
@@ -173,6 +180,29 @@ async function loadData() {
   renderDirectory();
   renderNomineeCategoryOptions();
   updateSelectionCount();
+}
+
+async function loadExistingVotes() {
+  if (!currentProfile) return;
+
+  const { data, error } = await db
+    .from("votes")
+    .select("category_id, nominee_id")
+    .eq("user_id", currentProfile.id);
+
+  if (error) {
+    console.error("Existing votes error:", error);
+    toast("Nie udało się pobrać Twoich zapisanych głosów.", true);
+    return;
+  }
+
+  selections = {};
+
+  for (const vote of data || []) {
+    selections[vote.category_id] = vote.nominee_id;
+  }
+
+  hasSubmitted = Object.keys(selections).length > 0;
 }
 
 function renderCategories() {
@@ -229,6 +259,7 @@ function renderCategories() {
     input.addEventListener("change", () => {
       const categoryId = input.name.replace("category-", "");
       selections[categoryId] = input.value;
+
       updateSelectionCount();
       renderCategories();
     });
@@ -289,12 +320,13 @@ function updateInterface() {
     );
 
     const accessPanel = $("accessPanel");
+
     if (accessPanel) {
       accessPanel.innerHTML = `
         <div class="access-icon">✓</div>
         <div>
           <h3>Jesteś zalogowany</h3>
-          <p>Możesz oddać głos w każdej dostępnej kategorii.</p>
+          <p>Możesz oddać głos w wybranych kategoriach.</p>
         </div>
       `;
     }
@@ -302,7 +334,9 @@ function updateInterface() {
     setText("userMini", "");
   }
 
-  if (!loggedIn) {
+  if (hasSubmitted) {
+    setText("voteStatus", "Głosy zostały zapisane");
+  } else if (!loggedIn) {
     setText("voteStatus", "Zaloguj się, aby głosować");
   } else if (!votingOpen) {
     setText("voteStatus", "Głosowanie zamknięte");
@@ -329,19 +363,17 @@ async function getFunctionErrorDetails(error) {
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
-
           details.message =
             parsed.error ||
             parsed.message ||
             parsed.msg ||
-            parsed.details ||
             raw;
         } catch {
           details.message = raw;
         }
       }
     } catch (readError) {
-      console.error("Nie udało się odczytać odpowiedzi:", readError);
+      console.error("Response read error:", readError);
     }
   }
 
@@ -359,15 +391,19 @@ async function submitVotes() {
     return;
   }
 
-  if (Object.keys(selections).length !== categories.length) {
-    toast("Musisz wybrać po jednej osobie w każdej kategorii.", true);
+  const selectedCount = Object.keys(selections).length;
+
+  if (selectedCount === 0) {
+    toast("Wybierz przynajmniej jedną osobę.", true);
     return;
   }
 
-  const votes = categories.map(category => ({
-    category_id: category.id,
-    nominee_id: selections[category.id]
-  }));
+  const votes = categories
+    .filter(category => selections[category.id])
+    .map(category => ({
+      category_id: category.id,
+      nominee_id: selections[category.id]
+    }));
 
   const button = $("submitVotes");
 
@@ -377,26 +413,17 @@ async function submitVotes() {
   }
 
   try {
-    console.log("Wysyłanie głosów:", votes);
-
     const { data, error } = await db.functions.invoke("submit-vote", {
       body: { votes }
     });
 
     if (error) {
       const details = await getFunctionErrorDetails(error);
+      const status = details.status ? `HTTP ${details.status}: ` : "";
 
-      const statusText = details.status
-        ? `HTTP ${details.status}: `
-        : "";
-
-      console.error("Ostateczny błąd głosowania:", details);
-
-      toast(statusText + details.message, true);
+      toast(status + details.message, true);
       return;
     }
-
-    console.log("Odpowiedź submit-vote:", data);
 
     if (!data?.success) {
       toast(data?.error || "Nie udało się zapisać głosów.", true);
@@ -406,12 +433,15 @@ async function submitVotes() {
     hasSubmitted = true;
     setHidden("submitArea", true);
     setText("voteStatus", "Głosy zostały zapisane");
+
     renderCategories();
 
-    toast("Twoje głosy zostały zapisane. Dziękujemy!");
+    toast(
+      `Zapisano ${data.count || votes.length} głosów. Dziękujemy!`
+    );
 
   } catch (error) {
-    console.error("Unexpected submit error:", error);
+    console.error("Submit exception:", error);
     toast(error.message || "Wystąpił nieoczekiwany błąd.", true);
 
   } finally {
@@ -524,6 +554,25 @@ function setupEvents() {
   });
 }
 
+async function refreshUserData() {
+  currentProfile = null;
+  selections = {};
+  hasSubmitted = false;
+
+  if (currentUser) {
+    currentProfile = await loadProfile();
+  }
+
+  await loadVotingStatus();
+  await loadData();
+
+  if (currentProfile) {
+    await loadExistingVotes();
+  }
+
+  updateInterface();
+}
+
 async function initialize() {
   setupEvents();
 
@@ -536,30 +585,18 @@ async function initialize() {
 
   currentUser = data?.session?.user || null;
 
-  if (currentUser) {
-    currentProfile = await loadProfile();
-  }
+  await refreshUserData();
 
-  await loadVotingStatus();
-  await loadData();
-  updateInterface();
-
-  db.auth.onAuthStateChange(async (event, session) => {
+  db.auth.onAuthStateChange((event, session) => {
     if (event === "INITIAL_SESSION") return;
 
     currentUser = session?.user || null;
-    currentProfile = null;
 
-    if (currentUser) {
-      currentProfile = await loadProfile();
-    }
-
-    selections = {};
-    hasSubmitted = false;
-
-    await loadVotingStatus();
-    await loadData();
-    updateInterface();
+    // Opóźnienie zapobiega wykonywaniu zapytań Supabase
+    // bezpośrednio wewnątrz callbacku zmiany sesji.
+    setTimeout(() => {
+      refreshUserData();
+    }, 0);
   });
 }
 
