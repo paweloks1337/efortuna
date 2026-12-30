@@ -1,0 +1,281 @@
+
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0710">
+  <meta name="description" content="Złote Emrosy 2026 — oficjalna gala społeczności Discord.">
+
+  <title>Złote Emrosy 2026</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/zlote-emrosy/styles.css?v=4">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#home">
+      <span class="brand-mark">✦</span>
+      <span>
+        <b>ZŁOTE EMROSY</b>
+        <small>GALA 2026</small>
+      </span>
+    </a>
+
+    <button class="mobile-menu" id="mobileMenu" aria-label="Otwórz menu">☰</button>
+
+    <nav id="nav">
+      <a class="active" href="#home">Strona główna</a>
+      <a href="#vote">Głosowanie</a>
+      <a href="#nominees">Nominowani</a>
+      <a href="#results">Wyniki</a>
+      <a href="#about">O gali</a>
+    </nav>
+
+    <div class="account-area">
+      <span id="userMini" class="user-mini"></span>
+      <button id="loginBtn" class="btn btn-outline">Zaloguj przez Discord</button>
+      <button id="logoutBtn" class="btn btn-outline hidden">Wyloguj</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- STRONA GŁÓWNA -->
+    <section id="home" class="hero">
+      <div class="hero-image" role="img" aria-label="Emre i bogini Fortuny na gali Złote Emrosy"></div>
+      <div class="hero-vignette"></div>
+
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span></span>
+          OFICJALNA GALA SPOŁECZNOŚCI
+        </div>
+
+        <h1>
+          ZŁOTE<br>
+          <em>EMROSY</em>
+          <small>2026</small>
+        </h1>
+
+        <p>To społeczność wybiera. To społeczność nagradza.</p>
+
+        <div class="hero-actions">
+          <a href="#vote" class="btn btn-gold">
+            Przejdź do głosowania <b>↗</b>
+          </a>
+          <span class="vip-note">✦ Głosowanie dla zalogowanych użytkowników</span>
+        </div>
+      </div>
+
+      <div class="hero-bottom">
+        <span>PRESTIŻ</span>
+        <i></i>
+        <span>SPOŁECZNOŚĆ</span>
+        <i></i>
+        <span>EMOCJE</span>
+      </div>
+    </section>
+
+    <!-- O GALI -->
+    <section class="intro section-wrap" id="about">
+      <div>
+        <div class="eyebrow">WYJĄTKOWE WYRÓŻNIENIA</div>
+        <h2>Jedna społeczność.<br><em>Wiele legend.</em></h2>
+      </div>
+
+      <p>
+        Złote Emrosy to coroczne wyróżnienia dla osób, które tworzą historię naszej społeczności.
+        Zaloguj się przez Discord, przejdź przez kategorie i wybierz tych, którzy Twoim zdaniem zasłużyli na nagrodę.
+      </p>
+    </section>
+
+    <!-- GŁOSOWANIE -->
+    <section id="vote" class="section-wrap section-block vote-section">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">TWÓJ GŁOS MA ZNACZENIE</div>
+          <h2>Głosowanie <em>2026</em></h2>
+        </div>
+
+        <div id="voteStatus" class="status-pill">Sprawdzanie statusu…</div>
+      </div>
+
+      <div id="accessPanel" class="access-panel">
+        <div class="access-icon">♛</div>
+
+        <div>
+          <h3>Strefa głosowania</h3>
+          <p>Zaloguj się przez Discord, aby oddać głos.</p>
+        </div>
+
+        <button class="btn btn-gold" id="accessLogin">Zaloguj się</button>
+      </div>
+
+      <!-- Ankieta krok po kroku renderowana przez app.js -->
+      <div id="votingWizard" class="voting-wizard">
+        <div class="loading-card">Przygotowywanie ankiety…</div>
+      </div>
+    </section>
+
+    <!-- NOMINOWANI -->
+    <section id="nominees" class="section-wrap section-block">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">POZNAJ KANDYDATÓW</div>
+          <h2>Nominowani</h2>
+        </div>
+
+        <p class="muted">Poznaj osoby nominowane w poszczególnych kategoriach.</p>
+      </div>
+
+      <div id="nomineeDirectory" class="directory-grid">
+        <div class="empty-state">Lista nominowanych pojawi się po załadowaniu danych.</div>
+      </div>
+    </section>
+
+    <!-- WYNIKI -->
+    <section id="results" class="section-wrap results-section">
+      <div class="results-card">
+        <div class="eyebrow">WIELKI FINAŁ</div>
+
+        <h2>Wyniki <em>gali</em></h2>
+
+        <p>
+          Wyniki zostaną ujawnione przez organizatorów w odpowiednim momencie.
+          Do tego czasu głosy pozostają tajne.
+        </p>
+
+        <div class="sealed">
+          <span>✦</span>
+          WYNIKI ZAPIECZĘTOWANE
+          <span>✦</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL ADMINISTRATORA -->
+    <section id="admin" class="section-wrap section-block hidden">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">ZARZĄDZANIE WYDARZENIEM</div>
+          <h2>Panel <em>administratora</em></h2>
+        </div>
+
+        <span class="status-pill">Dostęp administratora</span>
+      </div>
+
+      <div class="admin-grid">
+        <form id="categoryForm" class="admin-card">
+          <h3>Dodaj kategorię</h3>
+
+          <label>
+            Nazwa kategorii
+            <input
+              id="newCategory"
+              required
+              maxlength="80"
+              placeholder="np. Moderator roku"
+            >
+          </label>
+
+          <label>
+            Opis kategorii
+            <textarea
+              id="newCategoryDescription"
+              rows="4"
+              maxlength="1200"
+              placeholder="Wyjaśnij, za co przyznawana jest nagroda…"
+            ></textarea>
+          </label>
+
+          <button class="btn btn-gold" type="submit">Dodaj kategorię</button>
+        </form>
+
+        <form id="nomineeForm" class="admin-card">
+          <h3>Dodaj nominowanego</h3>
+
+          <label>
+            Kategoria
+            <select id="nomineeCategory" required></select>
+          </label>
+
+          <label>
+            Nazwa / nick (opcjonalnie, jeśli dodajesz samo zdjęcie)
+            <input
+              id="newNominee"
+              maxlength="80"
+              placeholder="Nick Discord lub pozostaw puste"
+            >
+          </label>
+
+          <label>
+            Avatar URL (opcjonalnie)
+            <input id="newAvatar" type="url" placeholder="https://…">
+          </label>
+
+          <label>
+            Lub wybierz zdjęcie z galerii
+            <input
+              id="newNomineeImage"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+            >
+          </label>
+
+          <div id="nomineeImagePreviewWrap" class="nominee-image-preview hidden" style="margin:12px 0;display:flex;flex-direction:column;gap:8px;align-items:flex-start;">
+            <img id="nomineeImagePreview" alt="Podgląd wybranego zdjęcia" style="display:block;max-width:180px;max-height:180px;object-fit:cover;border-radius:12px;border:1px solid rgba(229,184,92,.35);">
+            <small>Podgląd zdjęcia</small>
+          </div>
+
+          <label>
+            Opis nominowanego
+            <textarea
+              id="newNomineeDescription"
+              rows="4"
+              maxlength="1200"
+              placeholder="Dodaj krótkie przedstawienie nominowanego…"
+            ></textarea>
+          </label>
+
+          <button class="btn btn-gold" type="submit">Dodaj nominowanego</button>
+        </form>
+      </div>
+
+      <div class="admin-card admin-controls">
+        <h3>Ustawienia głosowania</h3>
+
+        <p id="adminVoteState">Status: —</p>
+
+        <button id="toggleVoting" class="btn btn-outline">
+          Zmień status głosowania
+        </button>
+
+        <h3>Uprawnienia</h3>
+
+        <p class="muted">
+          Dostęp administratora jest przypisany do konta organizatora w bazie danych.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- STOPKA -->
+  <footer>
+    <div class="footer-brand">✦ ZŁOTE EMROSY 2026</div>
+    <p>Tworzone przez społeczność. Dla społeczności.</p>
+    <small>Oficjalna strona gali • Discord</small>
+  </footer>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="/zlote-emrosy/app.js?v=4"></script>
+</body>
+</html>
