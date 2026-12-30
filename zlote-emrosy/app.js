@@ -1,87 +1,249 @@
 
+// ==========================================
+// ZŁOTE EMROSY 2026 - APP.JS
+// CZĘŚĆ 1/3 - KONFIGURACJA, LOGOWANIE, DANE
+// ==========================================
+
 const SUPABASE_URL = "https://ksrcojuduynkryhqtxzq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_B6oXUGeFhj2ZPrj9dtK5xQ_adfpc3A1";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
 
-const $ = id => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 
-let currentUser = null;
-let currentProfile = null;
+let session = null;
+let profile = null;
+
 let categories = [];
 let nominees = [];
-let selections = {};
+
+let selectedVotes = new Map();
+let saveStates = new Map();
+let savingCategories = new Set();
+
 let votingOpen = false;
-let hasSubmitted = false;
+let activeCategoryIndex = 0;
+let showSummary = false;
+let expandedNomineeId = null;
 
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#039;"
-  })[char]);
-}
+let toastTimeout = null;
+let authListenerStarted = false;
+let dataLoaded = false;
 
-function toast(message, error = false) {
-  const element = $("toast");
-  if (!element) return;
-  element.textContent = message;
-  element.classList.add("show");
-  element.classList.toggle("error", error);
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => element.classList.remove("show"), 7000);
-}
+// ==========================================
+// POMOCNICZE
+// ==========================================
 
-function setText(id, value) {
-  if ($(id)) $(id).textContent = value;
-}
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    };
 
-function setHidden(id, hidden) {
-  if ($(id)) $(id).classList.toggle("hidden", hidden);
-}
-
-function updateSelectionCount() {
-  const count = Object.keys(selections).length;
-  setText("selectionCount", `Wybrano ${count} z ${categories.length} kategorii`);
-
-  const button = $("submitVotes");
-  if (button) button.disabled = count === 0 || !votingOpen;
-}
-
-async function login() {
-  const { error } = await db.auth.signInWithOAuth({
-    provider: "discord",
-    options: { redirectTo: window.location.href }
+    return entities[char];
   });
-  if (error) toast("Nie udało się rozpocząć logowania: " + error.message, true);
+}
+
+function setVisible(element, visible) {
+  if (!element) return;
+  element.classList.toggle("hidden", !visible);
+}
+
+function isAdmin() {
+  return profile?.is_admin === true;
+}
+
+function getWizardRoot() {
+  return $("votingWizard") || $("categories");
+}
+
+function showToast(message, type = "") {
+  const toast = $("toast");
+  if (!toast) return;
+
+  toast.textContent = message;
+  toast.className = "toast show";
+
+  if (type === "error") {
+    toast.classList.add("error");
+  }
+
+  clearTimeout(toastTimeout);
+
+  toastTimeout = setTimeout(() => {
+    toast.classList.remove("show", "error");
+  }, 3500);
+}
+
+function getNomineeById(nomineeId) {
+  return nominees.find(
+    (nominee) => String(nominee.id) === String(nomineeId)
+  );
+}
+
+function getCategoryById(categoryId) {
+  return categories.find(
+    (category) => String(category.id) === String(categoryId)
+  );
+}
+
+function getSelectedNominee(categoryId) {
+  const nomineeId = selectedVotes.get(String(categoryId));
+
+  if (!nomineeId) return null;
+
+  return getNomineeById(nomineeId);
+}
+
+function getAvatar(url, name, className = "wizard-avatar") {
+  if (url) {
+    return `
+      <img
+        class="${className}"
+        src="${escapeHtml(url)}"
+        alt="${escapeHtml(name)}"
+        loading="lazy"
+        onerror="this.style.display='none'"
+      >
+    `;
+  }
+
+  return `
+    <div class="${className} avatar-placeholder">
+      ${escapeHtml((name || "?").charAt(0).toUpperCase())}
+    </div>
+  `;
+}
+
+// ==========================================
+// LOGOWANIE DISCORD
+// ==========================================
+
+async function loginWithDiscord() {
+  try {
+    const { error } = await db.auth.signInWithOAuth({
+      provider: "discord",
+      options: {
+        redirectTo: window.location.href,
+        scopes: "identify"
+      }
+    });
+
+    if (error) {
+      console.error("Discord login error:", error);
+      showToast("Nie udało się rozpocząć logowania.", "error");
+    }
+  } catch (error) {
+    console.error(error);
+    showToast("Wystąpił błąd logowania.", "error");
+  }
 }
 
 async function logout() {
   const { error } = await db.auth.signOut();
+
   if (error) {
-    toast("Nie udało się wylogować: " + error.message, true);
+    console.error("Logout error:", error);
+    showToast("Nie udało się wylogować.", "error");
     return;
   }
-  window.location.reload();
+
+  session = null;
+  profile = null;
+  selectedVotes.clear();
+  saveStates.clear();
+
+  activeCategoryIndex = 0;
+  showSummary = false;
+
+  await refreshApp();
+  showToast("Wylogowano z konta.");
 }
 
+// ==========================================
+// PROFIL UŻYTKOWNIKA
+// ==========================================
+
 async function loadProfile() {
-  if (!currentUser) return null;
+  if (!session?.user) {
+    profile = null;
+    updateAuthUI();
+    return;
+  }
+
+  const user = session.user;
+  const metadata = user.user_metadata || {};
+
+  const username =
+    metadata.global_name ||
+    metadata.full_name ||
+    metadata.name ||
+    metadata.username ||
+    metadata.user_name ||
+    "Użytkownik Discord";
+
+  const avatarUrl =
+    metadata.avatar_url ||
+    metadata.picture ||
+    "";
+
+  const discordId =
+    metadata.provider_id ||
+    metadata.sub ||
+    metadata.discord_id ||
+    user.id;
 
   const { data, error } = await db
     .from("profiles")
-    .select("id, discord_id, username, avatar_url, is_admin")
-    .eq("id", currentUser.id)
+    .select("*")
+    .eq("id", user.id)
     .maybeSingle();
 
   if (error) {
-    console.error(error);
-    toast("Nie udało się pobrać profilu.", true);
-    return null;
+    console.error("Profile load error:", error);
   }
 
-  if (!data) toast("Nie znaleziono profilu użytkownika.", true);
-  return data;
+  profile = data || {
+    id: user.id,
+    discord_id: discordId,
+    username,
+    avatar_url: avatarUrl,
+    is_admin: false,
+    vip_verified: false
+  };
+
+  updateAuthUI();
+  updateAdminUI();
 }
+
+function updateAuthUI() {
+  const loggedIn = Boolean(session?.user);
+
+  setVisible($("loginBtn"), !loggedIn);
+  setVisible($("logoutBtn"), loggedIn);
+  setVisible($("accessPanel"), !loggedIn);
+
+  const userMini = $("userMini");
+
+  if (userMini) {
+    userMini.textContent = loggedIn
+      ? (profile?.username || session.user.user_metadata?.username || "Zalogowano")
+      : "";
+  }
+
+  setVisible($("admin"), isAdmin());
+}
+
+// ==========================================
+// STATUS GŁOSOWANIA
+// ==========================================
 
 async function loadVotingStatus() {
   const { data, error } = await db
@@ -91,391 +253,1260 @@ async function loadVotingStatus() {
     .maybeSingle();
 
   if (error) {
-    console.error(error);
-    votingOpen = false;
-    toast("Nie udało się sprawdzić statusu głosowania: " + error.message, true);
+    console.error("Voting status error:", error);
+    return;
+  }
+
+  votingOpen = Boolean(data?.value);
+
+  renderVotingStatus();
+  updateAdminUI();
+}
+
+function renderVotingStatus() {
+  const status = $("voteStatus");
+
+  if (status) {
+    status.textContent = votingOpen
+      ? "GŁOSOWANIE OTWARTE"
+      : "GŁOSOWANIE ZAMKNIĘTE";
+  }
+
+  const adminState = $("adminVoteState");
+
+  if (adminState) {
+    adminState.textContent = votingOpen
+      ? "Głosowanie jest aktualnie otwarte."
+      : "Głosowanie jest aktualnie zamknięte.";
+  }
+
+  const toggleButton = $("toggleVoting");
+
+  if (toggleButton) {
+    toggleButton.textContent = votingOpen
+      ? "Zamknij głosowanie"
+      : "Uruchom głosowanie";
+
+    toggleButton.classList.toggle("btn-gold", !votingOpen);
+    toggleButton.classList.toggle("btn-outline", votingOpen);
+  }
+}
+
+// ==========================================
+// POBIERANIE KATEGORII I NOMINOWANYCH
+// ==========================================
+
+async function loadVotingData() {
+  const categoriesResult = await db
+    .from("categories")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+
+  if (categoriesResult.error) {
+    console.error("Categories error:", categoriesResult.error);
+    showToast("Nie udało się pobrać kategorii.", "error");
+    categories = [];
+    nominees = [];
+    return;
+  }
+
+  categories = categoriesResult.data || [];
+
+  const nomineesResult = await db
+    .from("nominees")
+    .select("*")
+    .eq("is_active", true)
+    .order("display_name", { ascending: true });
+
+  if (nomineesResult.error) {
+    console.error("Nominees error:", nomineesResult.error);
+    showToast("Nie udało się pobrać nominowanych.", "error");
+    nominees = [];
   } else {
-    votingOpen = data?.value === true;
+    nominees = nomineesResult.data || [];
   }
 
-  updateVotingStatus();
+  dataLoaded = true;
+
+  if (activeCategoryIndex >= categories.length) {
+    activeCategoryIndex = Math.max(0, categories.length - 1);
+  }
+
+  syncNomineeCategorySelect();
 }
 
-function updateVotingStatus() {
-  setText("voteStatus", votingOpen ? "Głosowanie otwarte" : "Głosowanie zamknięte");
-  setText("adminVoteState", votingOpen ? "Status: otwarte" : "Status: zamknięte");
+// ==========================================
+// WCZYTYWANIE WCZEŚNIEJSZYCH GŁOSÓW
+// ==========================================
 
-  const button = $("toggleVoting");
-  if (button) button.textContent = votingOpen ? "Zamknij głosowanie" : "Otwórz głosowanie";
+async function loadUserVotes() {
+  selectedVotes.clear();
+  saveStates.clear();
 
-  renderCategories();
-  updateSelectionCount();
-}
-
-async function loadData() {
-  const [categoryResult, nomineeResult] = await Promise.all([
-    db.from("categories").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
-    db.from("nominees").select("*").eq("is_active", true)
-  ]);
-
-  if (categoryResult.error) {
-    console.error(categoryResult.error);
-    toast("Nie udało się pobrać kategorii.", true);
+  if (!session?.user) {
     return;
   }
-
-  if (nomineeResult.error) {
-    console.error(nomineeResult.error);
-    toast("Nie udało się pobrać nominowanych.", true);
-    return;
-  }
-
-  categories = categoryResult.data || [];
-  nominees = nomineeResult.data || [];
-
-  renderCategories();
-  renderDirectory();
-  renderNomineeCategoryOptions();
-  updateSelectionCount();
-}
-
-async function loadExistingVotes() {
-  if (!currentProfile) return;
 
   const { data, error } = await db
     .from("votes")
     .select("category_id, nominee_id")
-    .eq("user_id", currentProfile.id);
+    .eq("user_id", session.user.id);
 
   if (error) {
-    console.error("Existing votes:", error);
-    toast("Nie udało się pobrać zapisanych głosów: " + error.message, true);
+    console.error("Loading votes error:", error);
     return;
   }
 
-  selections = {};
-  (data || []).forEach(vote => {
-    selections[vote.category_id] = vote.nominee_id;
-  });
+  (data || []).forEach((vote) => {
+    selectedVotes.set(
+      String(vote.category_id),
+      String(vote.nominee_id)
+    );
 
-  hasSubmitted = Object.keys(selections).length > 0;
-}
-
-function renderCategories() {
-  const container = $("categories");
-  if (!container) return;
-
-  if (!categories.length) {
-    container.innerHTML = '<div class="empty-state">Nie dodano jeszcze żadnych kategorii.</div>';
-    return;
-  }
-
-  container.innerHTML = categories.map((category, index) => {
-    const categoryNominees = nominees.filter(n => n.category_id === category.id);
-    const selected = selections[category.id];
-
-    return `
-      <article class="category-card">
-        <div class="category-number">${String(index + 1).padStart(2, "0")}</div>
-        <div class="category-content">
-          <h3>${escapeHTML(category.name)}</h3>
-          ${category.description ? `<p>${escapeHTML(category.description)}</p>` : ""}
-          <div class="nominee-options">
-            ${categoryNominees.length ? categoryNominees.map(nominee => `
-              <label class="nominee-option ${selected === nominee.id ? "selected" : ""}">
-                <input
-                  type="radio"
-                  name="category-${category.id}"
-                  value="${nominee.id}"
-                  ${selected === nominee.id ? "checked" : ""}
-                  ${!currentUser || !votingOpen ? "disabled" : ""}
-                >
-                ${nominee.avatar_url ? `<img src="${escapeHTML(nominee.avatar_url)}" alt="" class="nominee-avatar" onerror="this.style.display='none'">` : ""}
-                <span>${escapeHTML(nominee.display_name)}</span>
-              </label>
-            `).join("") : '<p class="muted">Brak nominowanych w tej kategorii.</p>'}
-          </div>
-        </div>
-      </article>
-    `;
-  }).join("");
-
-  container.querySelectorAll('input[type="radio"]').forEach(input => {
-    input.addEventListener("change", () => {
-      const categoryId = input.name.replace("category-", "");
-      selections[categoryId] = input.value;
-      renderCategories();
-      updateSelectionCount();
-    });
+    saveStates.set(String(vote.category_id), "saved");
   });
 }
 
-function renderDirectory() {
-  const container = $("nomineeDirectory");
-  if (!container) return;
+// ==========================================
+// LICZNIK WYBORÓW
+// ==========================================
 
-  if (!nominees.length) {
-    container.innerHTML = '<div class="empty-state">Lista nominowanych pojawi się po dodaniu ich przez organizatorów.</div>';
+function updateSelectionCount() {
+  const count = selectedVotes.size;
+  const total = categories.length;
+
+  const selectionCount = $("selectionCount");
+
+  if (selectionCount) {
+    selectionCount.textContent = `${count} / ${total}`;
+  }
+
+  const submitArea = $("submitArea");
+
+  if (submitArea) {
+    submitArea.classList.toggle(
+      "hidden",
+      !session || total === 0
+    );
+  }
+}
+// ==========================================
+// RENDEROWANIE KREATORA GŁOSOWANIA
+// ==========================================
+
+function renderWizard() {
+  const root = getWizardRoot();
+  if (!root) return;
+
+  if (!dataLoaded) {
+    root.innerHTML = `
+      <div class="loading-card">
+        Ładowanie głosowania...
+      </div>
+    `;
     return;
   }
 
-  container.innerHTML = nominees.map(nominee => {
-    const category = categories.find(c => c.id === nominee.category_id);
-    return `
-      <article class="directory-card">
-        ${nominee.avatar_url ? `<img src="${escapeHTML(nominee.avatar_url)}" alt="" class="directory-avatar" onerror="this.style.display='none'">` : ""}
-        <h3>${escapeHTML(nominee.display_name)}</h3>
-        <p>${escapeHTML(category?.name || "Kategoria")}</p>
-        ${nominee.description ? `<div class="muted">${escapeHTML(nominee.description)}</div>` : ""}
-      </article>
+  if (!session?.user) {
+    root.innerHTML = `
+      <div class="wizard-locked">
+        <div class="locked-symbol">♛</div>
+        <div class="eyebrow">ZŁOTE EMROSY 2026</div>
+        <h3>Zaloguj się, aby głosować</h3>
+        <p>
+          Zaloguj się przez Discord, aby wziąć udział
+          w głosowaniu i wybrać swoich faworytów.
+        </p>
+        <button class="btn btn-gold" data-action="login">
+          Zaloguj przez Discord
+        </button>
+      </div>
     `;
-  }).join("");
-}
-
-function renderNomineeCategoryOptions() {
-  const select = $("nomineeCategory");
-  if (!select) return;
-  select.innerHTML = categories.map(c => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join("");
-}
-
-function updateInterface() {
-  const loggedIn = Boolean(currentUser);
-  const isAdmin = currentProfile?.is_admin === true;
-
-  setHidden("loginBtn", loggedIn);
-  setHidden("logoutBtn", !loggedIn);
-  setHidden("accessPanel", loggedIn);
-  setHidden("submitArea", !loggedIn || !votingOpen);
-  setHidden("admin", !isAdmin);
-
-  if (loggedIn) {
-    setText("userMini", currentProfile?.username || currentUser.email || "Zalogowano");
-
-    const panel = $("accessPanel");
-    if (panel) {
-      panel.innerHTML = `
-        <div class="access-icon">✓</div>
-        <div>
-          <h3>Jesteś zalogowany</h3>
-          <p>Możesz głosować i zmieniać swoje wybory do końca głosowania.</p>
-        </div>
-      `;
-    }
-  } else {
-    setText("userMini", "");
+    updateSelectionCount();
+    return;
   }
 
-  if (hasSubmitted) {
-    setText("voteStatus", "Masz już zapisane głosy – możesz je zmieniać");
-  } else if (!loggedIn) {
-    setText("voteStatus", "Zaloguj się, aby głosować");
-  } else if (!votingOpen) {
-    setText("voteStatus", "Głosowanie zamknięte");
+  if (categories.length === 0) {
+    root.innerHTML = `
+      <div class="empty-state">
+        Nie dodano jeszcze żadnych kategorii głosowania.
+      </div>
+    `;
+    updateSelectionCount();
+    return;
   }
 
-  renderCategories();
+  if (showSummary) {
+    renderSummary();
+    return;
+  }
+
+  if (!votingOpen && !isAdmin()) {
+    root.innerHTML = `
+      <div class="wizard-locked">
+        <div class="locked-symbol">♛</div>
+        <div class="eyebrow">ZŁOTE EMROSY 2026</div>
+        <h3>Głosowanie jeszcze się nie rozpoczęło</h3>
+        <p>
+          Głosowanie zostanie uruchomione przez administrację.
+          Wróć tutaj, gdy rozpocznie się wybieranie laureatów.
+        </p>
+      </div>
+    `;
+    updateSelectionCount();
+    return;
+  }
+
+  renderCategoryStep();
   updateSelectionCount();
 }
 
-async function submitVotes() {
-  if (!currentUser) {
-    toast("Najpierw zaloguj się przez Discord.", true);
+// ==========================================
+// POJEDYNCZA KATEGORIA
+// ==========================================
+
+function renderCategoryStep() {
+  const root = getWizardRoot();
+  if (!root) return;
+
+  const category = categories[activeCategoryIndex];
+
+  if (!category) return;
+
+  const categoryId = String(category.id);
+  const currentStep = activeCategoryIndex + 1;
+  const totalSteps = categories.length;
+
+  const progress = Math.round(
+    (currentStep / totalSteps) * 100
+  );
+
+  const categoryNominees = nominees.filter(
+    (nominee) =>
+      String(nominee.category_id) === categoryId
+  );
+
+  const selectedId = selectedVotes.get(categoryId);
+  const selectedNominee = selectedId
+    ? getNomineeById(selectedId)
+    : null;
+
+  const isSaving = savingCategories.has(categoryId);
+  const saveState = saveStates.get(categoryId) || "waiting";
+
+  const candidatesHtml = categoryNominees.length
+    ? categoryNominees.map((nominee) => {
+        const nomineeId = String(nominee.id);
+        const chosen = nomineeId === selectedId;
+        const expanded = expandedNomineeId === nomineeId;
+        const disabled = isSaving || !votingOpen;
+
+        return `
+          <div class="candidate-card ${chosen ? "chosen" : ""}">
+            <button
+              type="button"
+              class="candidate-select"
+              data-action="choose"
+              data-nominee-id="${escapeHtml(nomineeId)}"
+              aria-pressed="${chosen}"
+              ${disabled ? "disabled" : ""}
+            >
+              <span class="candidate-radio">
+                ${chosen ? "✓" : ""}
+              </span>
+
+              ${getAvatar(
+                nominee.avatar_url,
+                nominee.display_name
+              )}
+
+              <span class="candidate-main">
+                <strong>${escapeHtml(nominee.display_name)}</strong>
+                <small>
+                  ${chosen ? "Twój wybór" : "Kliknij, aby zagłosować"}
+                </small>
+              </span>
+
+              <span class="candidate-arrow">
+                ${chosen ? "WYBRANO" : "WYBIERZ"}
+              </span>
+            </button>
+
+            ${
+              nominee.description
+                ? `
+                  <button
+                    type="button"
+                    class="candidate-details-toggle"
+                    data-action="details"
+                    data-nominee-id="${escapeHtml(nomineeId)}"
+                  >
+                    <span>Opis nominowanego</span>
+                    <span>${expanded ? "−" : "+"}</span>
+                  </button>
+
+                  <div class="candidate-details ${expanded ? "open" : ""}">
+                    ${escapeHtml(nominee.description)}
+                  </div>
+                `
+                : ""
+            }
+          </div>
+        `;
+      }).join("")
+    : `
+      <div class="empty-state">
+        W tej kategorii nie dodano jeszcze nominowanych.
+      </div>
+    `;
+
+  let saveMarkup = `
+    <span class="save-state waiting">
+      Wybierz nominowanego w tej kategorii.
+    </span>
+  `;
+
+  if (saveState === "saving") {
+    saveMarkup = `
+      <span class="save-state saving">
+        <i></i>
+        Zapisywanie głosu...
+      </span>
+    `;
+  }
+
+  if (saveState === "saved") {
+    saveMarkup = `
+      <span class="save-state saved">
+        ✓ Głos został zapisany.
+      </span>
+    `;
+  }
+
+  if (saveState === "failed") {
+    saveMarkup = `
+      <span class="save-state failed">
+        Nie udało się zapisać głosu.
+        <button
+          type="button"
+          class="retry-save"
+          data-action="retry"
+          data-category-id="${escapeHtml(categoryId)}"
+        >
+          Spróbuj ponownie
+        </button>
+      </span>
+    `;
+  }
+
+  root.innerHTML = `
+    <div class="wizard-topline">
+      <div class="wizard-step-label">
+        <span>KATEGORIA</span>
+        <strong>
+          ${String(currentStep).padStart(2, "0")}
+          <i>/ ${String(totalSteps).padStart(2, "0")}</i>
+        </strong>
+      </div>
+
+      <div class="wizard-progress-copy">
+        <span>POSTĘP GŁOSOWANIA</span>
+        <strong>${progress}%</strong>
+      </div>
+    </div>
+
+    <div class="wizard-progress">
+      <span style="width:${progress}%"></span>
+    </div>
+
+    <div class="wizard-layout">
+      <div class="wizard-category-intro">
+        <div class="eyebrow">ZŁOTE EMROSY 2026</div>
+
+        <h3>${escapeHtml(category.name)}</h3>
+
+        <div class="category-description">
+          ${
+            category.description
+              ? escapeHtml(category.description)
+              : "Wybierz osobę, która Twoim zdaniem najbardziej zasługuje na tę nagrodę."
+          }
+        </div>
+
+        <div class="category-save-line">
+          ${saveMarkup}
+        </div>
+
+        ${
+          !votingOpen
+            ? `
+              <div class="closed-note">
+                Głosowanie jest obecnie zamknięte.
+                Możesz przeglądać kategorie, ale nie możesz zapisywać głosów.
+              </div>
+            `
+            : ""
+        }
+      </div>
+
+      <div class="wizard-candidates-wrap">
+        <div class="candidate-heading">
+          <div>
+            <div class="eyebrow">NOMINOWANI</div>
+            <h4>Twój wybór</h4>
+          </div>
+
+          <span class="candidate-count">
+            ${categoryNominees.length} ${
+              categoryNominees.length === 1
+                ? "osoba"
+                : "osób"
+            }
+          </span>
+        </div>
+
+        <div class="candidate-list">
+          ${candidatesHtml}
+        </div>
+
+        ${
+          selectedNominee
+            ? `
+              <div class="selected-note">
+                <strong>Wybrano:</strong>
+                ${escapeHtml(selectedNominee.display_name)}
+                ${
+                  saveState === "saved"
+                    ? " · głos zapisany"
+                    : ""
+                }
+              </div>
+            `
+            : `
+              <div class="selection-hint">
+                Nie musisz wybierać osoby w każdej kategorii.
+                Możesz przejść dalej bez oddawania głosu.
+              </div>
+            `
+        }
+      </div>
+    </div>
+
+    <div class="wizard-navigation">
+      <button
+        type="button"
+        class="btn btn-ghost"
+        data-action="previous"
+        ${activeCategoryIndex === 0 ? "disabled" : ""}
+      >
+        ← Wstecz
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-gold wizard-next"
+        data-action="next"
+      >
+        ${
+          activeCategoryIndex === totalSteps - 1
+            ? "Podsumowanie głosów →"
+            : "Następna kategoria →"
+        }
+      </button>
+    </div>
+
+    <div class="wizard-bottom-note">
+      <span>✦</span>
+      Twój wybór zapisuje się automatycznie po kliknięciu nominowanego.
+    </div>
+  `;
+}
+
+// ==========================================
+// PODSUMOWANIE GŁOSÓW
+// ==========================================
+
+function renderSummary() {
+  const root = getWizardRoot();
+  if (!root) return;
+
+  const total = categories.length;
+  const selectedCount = selectedVotes.size;
+
+  const rows = categories.map((category, index) => {
+    const categoryId = String(category.id);
+    const nominee = getSelectedNominee(categoryId);
+    const state = saveStates.get(categoryId) || "waiting";
+
+    let statusText = "Pominięto";
+    let statusClass = "";
+
+    if (state === "saved" && nominee) {
+      statusText = "Zapisano";
+      statusClass = "ok";
+    } else if (state === "saving") {
+      statusText = "Zapisywanie";
+    } else if (state === "failed") {
+      statusText = "Błąd zapisu";
+      statusClass = "error";
+    }
+
+    return `
+      <div class="summary-row">
+        <span class="summary-number">
+          ${String(index + 1).padStart(2, "0")}
+        </span>
+
+        <div class="summary-info">
+          <span>${escapeHtml(category.name)}</span>
+
+          ${
+            nominee
+              ? `
+                ${nominee.avatar_url
+                  ? `<img src="${escapeHtml(nominee.avatar_url)}" alt="" onerror="this.style.display='none'">`
+                  : ""
+                }
+                <strong>${escapeHtml(nominee.display_name)}</strong>
+              `
+              : "<strong>Bez wyboru</strong>"
+          }
+        </div>
+
+        <span class="summary-state ${statusClass}">
+          ${statusText}
+        </span>
+
+        <button
+          type="button"
+          class="summary-edit"
+          data-action="edit"
+          data-index="${index}"
+        >
+          Edytuj
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  const pending = [...savingCategories].length;
+
+  root.innerHTML = `
+    <div class="summary-view">
+      <div class="eyebrow">ZŁOTE EMROSY 2026</div>
+
+      <h3>Podsumowanie <em>głosowania</em></h3>
+
+      <p class="summary-lead">
+        Sprawdź swoje wybory. Głosy zapisują się automatycznie,
+        więc nie musisz wysyłać ich ponownie.
+        Możesz wrócić do dowolnej kategorii i zmienić swój wybór,
+        dopóki głosowanie pozostaje otwarte.
+      </p>
+
+      <div class="summary-stat">
+        <strong>${selectedCount}/${total}</strong>
+        <span>kategorii, w których oddano głos</span>
+      </div>
+
+      <div class="summary-list">
+        ${rows}
+      </div>
+
+      <div class="summary-actions">
+        <span class="summary-autosave">
+          ${
+            pending > 0
+              ? "Trwa zapisywanie głosów..."
+              : "✓ Twoje wybory są zapisywane automatycznie."
+          }
+        </span>
+
+        <button
+          type="button"
+          class="btn btn-gold"
+          data-action="finish"
+        >
+          Zakończ przeglądanie
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// KATALOG NOMINOWANYCH
+// ==========================================
+
+function renderNomineeDirectory() {
+  const directory = $("nomineeDirectory");
+  if (!directory) return;
+
+  if (categories.length === 0) {
+    directory.innerHTML = `
+      <div class="empty-state">
+        Brak kategorii do wyświetlenia.
+      </div>
+    `;
+    return;
+  }
+
+  const groups = categories.map((category) => {
+    const groupNominees = nominees.filter(
+      (nominee) =>
+        String(nominee.category_id) === String(category.id)
+    );
+
+    if (groupNominees.length === 0) return "";
+
+    const cards = groupNominees.map((nominee) => `
+      <div class="directory-card">
+        ${getAvatar(
+          nominee.avatar_url,
+          nominee.display_name,
+          "directory-avatar-placeholder"
+        )}
+
+        <div>
+          <b>${escapeHtml(nominee.display_name)}</b>
+
+          ${
+            nominee.description
+              ? `<small>${escapeHtml(nominee.description)}</small>`
+              : ""
+          }
+        </div>
+      </div>
+    `).join("");
+
+    return `
+      <div class="directory-group">
+        <div class="directory-group-heading">
+          <h3>${escapeHtml(category.name)}</h3>
+          <span class="muted">${groupNominees.length} nominowanych</span>
+        </div>
+
+        <div class="directory-group-grid">
+          ${cards}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  directory.innerHTML = groups || `
+    <div class="empty-state">
+      Nie dodano jeszcze żadnych nominowanych.
+    </div>
+  `;
+}
+
+// ==========================================
+// AKTUALIZACJA WYŚWIETLANIA ADMINA
+// ==========================================
+
+function updateAdminUI() {
+  setVisible($("admin"), isAdmin());
+  renderVotingStatus();
+}
+
+// ==========================================
+// WYBÓR NOMINOWANEGO I AUTOMATYCZNY ZAPIS
+// ==========================================
+
+async function chooseNominee(nomineeId) {
+  if (!session?.user) {
+    showToast("Najpierw zaloguj się przez Discord.", "error");
     return;
   }
 
   if (!votingOpen) {
-    toast("Głosowanie jest zamknięte.", true);
+    showToast("Głosowanie jest obecnie zamknięte.", "error");
     return;
   }
 
-  const votes = categories
-    .filter(category => selections[category.id])
-    .map(category => ({
-      category_id: category.id,
-      nominee_id: selections[category.id]
-    }));
+  const nominee = getNomineeById(nomineeId);
 
-  if (!votes.length) {
-    toast("Wybierz przynajmniej jedną osobę.", true);
+  if (!nominee) {
+    showToast("Nie znaleziono nominowanego.", "error");
     return;
   }
 
-  const button = $("submitVotes");
-  if (button) {
-    button.disabled = true;
-    button.textContent = "Zapisywanie głosów...";
+  const categoryId = String(nominee.category_id);
+
+  if (savingCategories.has(categoryId)) {
+    return;
   }
+
+  const previousChoice = selectedVotes.get(categoryId);
+
+  if (
+    String(previousChoice || "") === String(nomineeId) &&
+    saveStates.get(categoryId) === "saved"
+  ) {
+    return;
+  }
+
+  selectedVotes.set(categoryId, String(nomineeId));
+  saveStates.set(categoryId, "saving");
+
+  await persistVote(categoryId, String(nomineeId));
+}
+
+// ==========================================
+// WYSŁANIE POJEDYNCZEGO GŁOSU DO EDGE FUNCTION
+// ==========================================
+
+async function persistVote(categoryId, nomineeId) {
+  categoryId = String(categoryId);
+  nomineeId = String(nomineeId);
+
+  if (!session?.user) {
+    showToast("Sesja wygasła. Zaloguj się ponownie.", "error");
+    saveStates.set(categoryId, "failed");
+    renderWizard();
+    return;
+  }
+
+  if (savingCategories.has(categoryId)) {
+    return;
+  }
+
+  savingCategories.add(categoryId);
+  saveStates.set(categoryId, "saving");
+
+  renderWizard();
 
   try {
-    const { data, error } = await db.functions.invoke("submit-vote", {
-      body: { votes }
-    });
+    const { data, error } = await db.functions.invoke(
+      "submit-vote",
+      {
+        body: {
+          votes: [
+            {
+              category_id: categoryId,
+              nominee_id: nomineeId
+            }
+          ]
+        }
+      }
+    );
 
     if (error) {
-      console.error("Submit error:", error);
-      let message = error.message || "Nieznany błąd";
-
-      if (error.context?.clone) {
-        try {
-          const raw = await error.context.clone().text();
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            message = parsed.error || parsed.message || raw;
-          }
-        } catch {}
-      }
-
-      toast(message, true);
-      return;
+      throw error;
     }
 
-    if (!data?.success) {
-      toast(data?.error || "Nie udało się zapisać głosów.", true);
-      return;
+    if (data?.error) {
+      throw new Error(data.error);
     }
 
-    hasSubmitted = true;
-    setText("voteStatus", "Głosy zostały zapisane – możesz nadal zmieniać wybory");
-    renderCategories();
-
-    toast(`Zapisano ${data.count || votes.length} głosów. Możesz nadal zmieniać wybory.`);
-
+    saveStates.set(categoryId, "saved");
+    showToast("Twój głos został zapisany.");
   } catch (error) {
-    console.error(error);
-    toast(error.message || "Wystąpił nieoczekiwany błąd.", true);
+    console.error("Vote save error:", error);
+
+    saveStates.set(categoryId, "failed");
+
+    showToast(
+      error?.message || "Nie udało się zapisać głosu.",
+      "error"
+    );
   } finally {
-    if (button) button.textContent = "Zapisz moje głosy";
+    savingCategories.delete(categoryId);
+    renderWizard();
     updateSelectionCount();
   }
 }
 
-async function addCategory(event) {
+// ==========================================
+// PONOWNA PRÓBA ZAPISU
+// ==========================================
+
+async function retryVote(categoryId) {
+  const nomineeId = selectedVotes.get(String(categoryId));
+
+  if (!nomineeId) {
+    showToast("Nie znaleziono wyboru do zapisania.", "error");
+    return;
+  }
+
+  await persistVote(categoryId, nomineeId);
+}
+// ==========================================
+// CZĘŚĆ 3/3 - ADMINISTRACJA, OBSŁUGA KLIKNIĘĆ
+// I URUCHOMIENIE APLIKACJI
+// ==========================================
+
+// ==========================================
+// OBSŁUGA KLIKNIĘĆ W KREATORZE
+// ==========================================
+
+function bindWizardEvents() {
+  const root = getWizardRoot();
+
+  if (!root || root.dataset.eventsBound === "true") {
+    return;
+  }
+
+  root.dataset.eventsBound = "true";
+
+  root.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-action]");
+
+    if (!button) return;
+
+    const action = button.dataset.action;
+
+    if (action === "login") {
+      await loginWithDiscord();
+      return;
+    }
+
+    if (action === "choose") {
+      await chooseNominee(button.dataset.nomineeId);
+      return;
+    }
+
+    if (action === "details") {
+      const nomineeId = button.dataset.nomineeId;
+
+      expandedNomineeId =
+        expandedNomineeId === nomineeId
+          ? null
+          : nomineeId;
+
+      renderWizard();
+      return;
+    }
+
+    if (action === "retry") {
+      await retryVote(button.dataset.categoryId);
+      return;
+    }
+
+    if (action === "previous") {
+      if (activeCategoryIndex > 0) {
+        activeCategoryIndex--;
+        expandedNomineeId = null;
+        renderWizard();
+      }
+
+      return;
+    }
+
+    if (action === "next") {
+      if (activeCategoryIndex < categories.length - 1) {
+        activeCategoryIndex++;
+        expandedNomineeId = null;
+        renderWizard();
+      } else {
+        showSummary = true;
+        renderWizard();
+      }
+
+      return;
+    }
+
+    if (action === "edit") {
+      const index = Number(button.dataset.index);
+
+      if (
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < categories.length
+      ) {
+        activeCategoryIndex = index;
+        showSummary = false;
+        expandedNomineeId = null;
+        renderWizard();
+      }
+
+      return;
+    }
+
+    if (action === "finish") {
+      showSummary = false;
+      activeCategoryIndex = 0;
+      expandedNomineeId = null;
+      renderWizard();
+    }
+  });
+}
+
+// ==========================================
+// LISTA KATEGORII W PANELU ADMINA
+// ==========================================
+
+function syncNomineeCategorySelect() {
+  const select = $("nomineeCategory");
+  if (!select) return;
+
+  const previousValue = select.value;
+
+  select.innerHTML = `
+    <option value="">Wybierz kategorię</option>
+    ${categories.map((category) => `
+      <option value="${escapeHtml(category.id)}">
+        ${escapeHtml(category.name)}
+      </option>
+    `).join("")}
+  `;
+
+  if (
+    previousValue &&
+    categories.some(
+      (category) => String(category.id) === previousValue
+    )
+  ) {
+    select.value = previousValue;
+  }
+}
+
+// ==========================================
+// ODŚWIEŻANIE DANYCH PO ZMIANACH ADMINA
+// ==========================================
+
+async function reloadVotingContent() {
+  await loadVotingData();
+
+  dataLoaded = true;
+
+  await loadUserVotes();
+
+  renderWizard();
+  renderNomineeDirectory();
+  updateSelectionCount();
+}
+
+// ==========================================
+// DODAWANIE KATEGORII
+// ==========================================
+
+async function handleCategorySubmit(event) {
   event.preventDefault();
-  if (!currentProfile?.is_admin) return;
 
-  const name = $("newCategory").value.trim();
-  if (!name) return;
-
-  const { error } = await db.from("categories").insert({
-    name,
-    sort_order: categories.length + 1,
-    is_active: true
-  });
-
-  if (error) {
-    console.error(error);
-    toast("Nie udało się dodać kategorii: " + error.message, true);
+  if (!isAdmin()) {
+    showToast("Nie masz uprawnień administratora.", "error");
     return;
   }
 
-  $("categoryForm").reset();
-  await loadData();
-  toast("Dodano kategorię.");
+  const nameInput = $("newCategory");
+  const descriptionInput = $("newCategoryDescription");
+
+  const name = nameInput?.value.trim();
+  const description = descriptionInput?.value.trim() || "";
+
+  if (!name) {
+    showToast("Wpisz nazwę kategorii.", "error");
+    return;
+  }
+
+  const maxOrder = categories.reduce(
+    (max, category) =>
+      Math.max(max, Number(category.sort_order) || 0),
+    0
+  );
+
+  const { error } = await db
+    .from("categories")
+    .insert({
+      name,
+      description,
+      sort_order: maxOrder + 1,
+      is_active: true
+    });
+
+  if (error) {
+    console.error("Add category error:", error);
+    showToast(
+      error.message || "Nie udało się dodać kategorii.",
+      "error"
+    );
+    return;
+  }
+
+  event.target.reset();
+
+  await reloadVotingContent();
+
+  showToast("Kategoria została dodana.");
 }
 
-async function addNominee(event) {
+// ==========================================
+// DODAWANIE NOMINOWANEGO
+// ==========================================
+
+async function handleNomineeSubmit(event) {
   event.preventDefault();
-  if (!currentProfile?.is_admin) return;
 
-  const categoryId = $("nomineeCategory").value;
-  const name = $("newNominee").value.trim();
-  const avatar = $("newAvatar").value.trim();
-
-  if (!categoryId || !name) return;
-
-  const { error } = await db.from("nominees").insert({
-    category_id: categoryId,
-    display_name: name,
-    avatar_url: avatar || null,
-    is_active: true
-  });
-
-  if (error) {
-    console.error(error);
-    toast("Nie udało się dodać nominowanego: " + error.message, true);
+  if (!isAdmin()) {
+    showToast("Nie masz uprawnień administratora.", "error");
     return;
   }
 
-  $("nomineeForm").reset();
-  await loadData();
-  toast("Dodano nominowanego.");
-}
+  const categoryId = $("nomineeCategory")?.value;
+  const name = $("newNominee")?.value.trim();
+  const avatarUrl = $("newAvatar")?.value.trim() || "";
+  const description =
+    $("newNomineeDescription")?.value.trim() || "";
 
-async function toggleVoting() {
-  if (!currentProfile?.is_admin) return;
-
-  const newValue = !votingOpen;
-
-  const { error } = await db.from("app_settings").upsert({
-    key: "voting_open",
-    value: newValue,
-    updated_at: new Date().toISOString()
-  }, { onConflict: "key" });
-
-  if (error) {
-    console.error(error);
-    toast("Nie udało się zmienić statusu: " + error.message, true);
+  if (!categoryId) {
+    showToast("Wybierz kategorię.", "error");
     return;
   }
 
-  votingOpen = newValue;
-  updateVotingStatus();
-  updateInterface();
-  toast(newValue ? "Głosowanie zostało otwarte." : "Głosowanie zostało zamknięte.");
+  if (!name) {
+    showToast("Wpisz nazwę nominowanego.", "error");
+    return;
+  }
+
+  const { error } = await db
+    .from("nominees")
+    .insert({
+      category_id: categoryId,
+      display_name: name,
+      avatar_url: avatarUrl || null,
+      description,
+      is_active: true
+    });
+
+  if (error) {
+    console.error("Add nominee error:", error);
+    showToast(
+      error.message || "Nie udało się dodać nominowanego.",
+      "error"
+    );
+    return;
+  }
+
+  event.target.reset();
+
+  await reloadVotingContent();
+
+  showToast("Nominowany został dodany.");
 }
 
-function setupEvents() {
-  $("loginBtn")?.addEventListener("click", login);
-  $("accessLogin")?.addEventListener("click", login);
-  $("logoutBtn")?.addEventListener("click", logout);
-  $("submitVotes")?.addEventListener("click", submitVotes);
-  $("categoryForm")?.addEventListener("submit", addCategory);
-  $("nomineeForm")?.addEventListener("submit", addNominee);
-  $("toggleVoting")?.addEventListener("click", toggleVoting);
+// ==========================================
+// OTWIERANIE I ZAMYKANIE GŁOSOWANIA
+// ==========================================
 
-  $("mobileMenu")?.addEventListener("click", () => {
-    $("nav")?.classList.toggle("open");
-  });
+async function toggleVotingStatus() {
+  if (!isAdmin()) {
+    showToast("Nie masz uprawnień administratora.", "error");
+    return;
+  }
 
-  $("nav")?.querySelectorAll("a").forEach(link => {
-    link.addEventListener("click", () => $("nav")?.classList.remove("open"));
-  });
+  const button = $("toggleVoting");
+
+  if (button) {
+    button.disabled = true;
+  }
+
+  const newStatus = !votingOpen;
+
+  try {
+    const { error } = await db
+      .from("app_settings")
+      .upsert(
+        {
+          key: "voting_open",
+          value: newStatus
+        },
+        {
+          onConflict: "key"
+        }
+      );
+
+    if (error) {
+      throw error;
+    }
+
+    await loadVotingStatus();
+
+    renderWizard();
+
+    showToast(
+      newStatus
+        ? "Głosowanie zostało uruchomione."
+        : "Głosowanie zostało zamknięte."
+    );
+  } catch (error) {
+    console.error("Voting toggle error:", error);
+
+    showToast(
+      error?.message || "Nie udało się zmienić statusu głosowania.",
+      "error"
+    );
+  } finally {
+    if (button) {
+      button.disabled = false;
+    }
+
+    renderVotingStatus();
+  }
 }
 
-async function refreshUserData() {
-  currentProfile = null;
-  selections = {};
-  hasSubmitted = false;
+// ==========================================
+// OBSŁUGA MENU I PRZYCISKÓW
+// ==========================================
 
-  if (currentUser) currentProfile = await loadProfile();
+function bindGlobalEvents() {
+  const loginButton = $("loginBtn");
+  const accessLogin = $("accessLogin");
+  const logoutButton = $("logoutBtn");
+
+  if (loginButton) {
+    loginButton.addEventListener("click", loginWithDiscord);
+  }
+
+  if (accessLogin) {
+    accessLogin.addEventListener("click", loginWithDiscord);
+  }
+
+  if (logoutButton) {
+    logoutButton.addEventListener("click", logout);
+  }
+
+  const mobileMenu = $("mobileMenu");
+  const nav = $("nav");
+
+  if (mobileMenu && nav) {
+    mobileMenu.addEventListener("click", () => {
+      nav.classList.toggle("open");
+    });
+
+    nav.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        nav.classList.remove("open");
+      });
+    });
+  }
+
+  const categoryForm = $("categoryForm");
+
+  if (categoryForm) {
+    categoryForm.addEventListener(
+      "submit",
+      handleCategorySubmit
+    );
+  }
+
+  const nomineeForm = $("nomineeForm");
+
+  if (nomineeForm) {
+    nomineeForm.addEventListener(
+      "submit",
+      handleNomineeSubmit
+    );
+  }
+
+  const toggleButton = $("toggleVoting");
+
+  if (toggleButton) {
+    toggleButton.addEventListener(
+      "click",
+      toggleVotingStatus
+    );
+  }
+
+  const submitButton = $("submitVotes");
+
+  if (submitButton) {
+    submitButton.addEventListener("click", () => {
+      if (!session?.user) {
+        showToast("Najpierw zaloguj się przez Discord.", "error");
+        return;
+      }
+
+      showSummary = true;
+      renderWizard();
+
+      const root = getWizardRoot();
+
+      if (root) {
+        root.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      }
+    });
+  }
+
+  bindWizardEvents();
+}
+
+// ==========================================
+// GŁÓWNE ODŚWIEŻENIE APLIKACJI
+// ==========================================
+
+async function refreshApp() {
+  await loadProfile();
 
   await loadVotingStatus();
-  await loadData();
 
-  if (currentProfile) await loadExistingVotes();
+  await loadVotingData();
 
-  updateInterface();
+  // Nawet przy błędzie pobierania danych
+  // nie pozostawiamy ekranu na etapie ładowania.
+  dataLoaded = true;
+
+  await loadUserVotes();
+
+  updateAuthUI();
+  updateAdminUI();
+
+  renderWizard();
+  renderNomineeDirectory();
+  updateSelectionCount();
 }
 
+// ==========================================
+// START APLIKACJI
+// ==========================================
+
 async function initialize() {
-  setupEvents();
+  bindGlobalEvents();
 
   const { data, error } = await db.auth.getSession();
 
   if (error) {
-    console.error(error);
-    toast("Nie udało się sprawdzić sesji logowania.", true);
+    console.error("Session error:", error);
   }
 
-  currentUser = data?.session?.user || null;
-  await refreshUserData();
+  session = data?.session || null;
 
-  db.auth.onAuthStateChange((event, session) => {
-    if (event === "INITIAL_SESSION") return;
+  await refreshApp();
 
-    currentUser = session?.user || null;
-    setTimeout(() => refreshUserData(), 0);
-  });
+  if (!authListenerStarted) {
+    authListenerStarted = true;
+
+    db.auth.onAuthStateChange((event, newSession) => {
+      if (
+        event === "SIGNED_IN" ||
+        event === "SIGNED_OUT" ||
+        event === "USER_UPDATED"
+      ) {
+        session = newSession;
+
+        // Odświeżenie poza callbackiem Supabase.
+        setTimeout(() => {
+          refreshApp();
+        }, 0);
+      }
+    });
+  }
 }
 
-initialize();
+// ==========================================
+// URUCHOMIENIE PO ZAŁADOWANIU HTML
+// ==========================================
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initialize,
+    { once: true }
+  );
+} else {
+  initialize();
+}
