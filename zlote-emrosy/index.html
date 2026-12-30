@@ -4,18 +4,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#100817">
+  <meta name="theme-color" content="#0b0710">
   <meta name="description" content="Złote Emrosy 2026 — oficjalna gala społeczności Discord.">
 
   <title>Złote Emrosy 2026</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css">
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
@@ -50,7 +48,6 @@
   </header>
 
   <main>
-
     <!-- STRONA GŁÓWNA -->
     <section id="home" class="hero">
       <div class="hero-image" role="img" aria-label="Emre i bogini Fortuny na gali Złote Emrosy"></div>
@@ -96,12 +93,12 @@
 
       <p>
         Złote Emrosy to coroczne wyróżnienia dla osób, które tworzą historię naszej społeczności.
-        Zaloguj się przez Discord i oddaj głos w wybranych kategoriach.
+        Zaloguj się przez Discord, przejdź przez kategorie i wybierz tych, którzy Twoim zdaniem zasłużyli na nagrodę.
       </p>
     </section>
 
     <!-- GŁOSOWANIE -->
-    <section id="vote" class="section-wrap section-block">
+    <section id="vote" class="section-wrap section-block vote-section">
       <div class="section-heading">
         <div>
           <div class="eyebrow">TWÓJ GŁOS MA ZNACZENIE</div>
@@ -122,13 +119,9 @@
         <button class="btn btn-gold" id="accessLogin">Zaloguj się</button>
       </div>
 
-      <div id="categories" class="category-grid">
-        <div class="loading-card">Ładowanie kategorii…</div>
-      </div>
-
-      <div id="submitArea" class="submit-area hidden">
-        <span id="selectionCount">Wybrano 0 kategorii</span>
-        <button id="submitVotes" class="btn btn-gold">Zapisz moje głosy</button>
+      <!-- Ankieta krok po kroku renderowana przez app.js -->
+      <div id="votingWizard" class="voting-wizard">
+        <div class="loading-card">Przygotowywanie ankiety…</div>
       </div>
     </section>
 
@@ -140,13 +133,11 @@
           <h2>Nominowani</h2>
         </div>
 
-        <p class="muted">Wybierz kategorię, aby zobaczyć nominowane osoby.</p>
+        <p class="muted">Poznaj osoby nominowane w poszczególnych kategoriach.</p>
       </div>
 
       <div id="nomineeDirectory" class="directory-grid">
-        <div class="empty-state">
-          Lista nominowanych pojawi się po dodaniu ich przez organizatorów.
-        </div>
+        <div class="empty-state">Lista nominowanych pojawi się po załadowaniu danych.</div>
       </div>
     </section>
 
@@ -182,7 +173,6 @@
       </div>
 
       <div class="admin-grid">
-
         <form id="categoryForm" class="admin-card">
           <h3>Dodaj kategorię</h3>
 
@@ -194,6 +184,16 @@
               maxlength="80"
               placeholder="np. Moderator roku"
             >
+          </label>
+
+          <label>
+            Opis kategorii
+            <textarea
+              id="newCategoryDescription"
+              rows="4"
+              maxlength="1200"
+              placeholder="Wyjaśnij, za co przyznawana jest nagroda…"
+            ></textarea>
           </label>
 
           <button class="btn btn-gold" type="submit">Dodaj kategorię</button>
@@ -222,9 +222,18 @@
             <input id="newAvatar" type="url" placeholder="https://…">
           </label>
 
+          <label>
+            Opis nominowanego
+            <textarea
+              id="newNomineeDescription"
+              rows="4"
+              maxlength="1200"
+              placeholder="Dodaj krótkie przedstawienie nominowanego…"
+            ></textarea>
+          </label>
+
           <button class="btn btn-gold" type="submit">Dodaj nominowanego</button>
         </form>
-
       </div>
 
       <div class="admin-card admin-controls">
@@ -243,7 +252,6 @@
         </p>
       </div>
     </section>
-
   </main>
 
   <!-- STOPKA -->
