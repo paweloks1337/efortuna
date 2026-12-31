@@ -1,6 +1,6 @@
 // ==========================================
 // ZŁOTE EMROSY 2026 - APP.JS
-// CZĘŚĆ 1/2
+// CZĘŚĆ 1/3
 // ==========================================
 
 const SUPABASE_URL = "https://ksrcojuduynkryhqtxzq.supabase.co";
@@ -130,7 +130,7 @@ async function loginWithDiscord() {
     const { error } = await db.auth.signInWithOAuth({
       provider: "discord",
       options: {
-        redirectTo: window.location.href,
+        redirectTo: "https://dc-ranking.pl/zlote-emrosy/",
         scopes: "identify"
       }
     });
@@ -390,7 +390,6 @@ function updateSelectionCount() {
     );
   }
 }
-
 // ==========================================
 // RENDEROWANIE KREATORA GŁOSOWANIA
 // ==========================================
@@ -793,7 +792,12 @@ function renderSummary() {
   const pending = [...savingCategories].length;
 
   root.innerHTML = `
-        <p class="summary-lead">
+    <div class="summary-view">
+      <div class="eyebrow">ZŁOTE EMROSY 2026</div>
+
+      <h3>Podsumowanie <em>głosowania</em></h3>
+
+      <p class="summary-lead">
         Sprawdź swoje wybory. Głosy zapisują się automatycznie,
         więc nie musisz wysyłać ich ponownie.
         Możesz wrócić do dowolnej kategorii i zmienić swój wybór,
@@ -1027,7 +1031,6 @@ async function retryVote(categoryId) {
 
   await persistVote(categoryId, nomineeId);
 }
-
 // ==========================================
 // OBSŁUGA KLIKNIĘĆ W KREATORZE
 // ==========================================
@@ -1553,34 +1556,39 @@ async function refreshApp() {
 async function initialize() {
   bindGlobalEvents();
 
-  const { data, error } = await db.auth.getSession();
-
-  if (error) {
-    console.error("Session error:", error);
-  }
-
-  session = data?.session || null;
-
-  await refreshApp();
-
+  // Listener musi być podpięty PRZED odczytaniem sesji.
+  // Dzięki temu nie przegapimy zdarzenia SIGNED_IN po powrocie
+  // z autoryzacji Discorda.
   if (!authListenerStarted) {
     authListenerStarted = true;
 
     db.auth.onAuthStateChange((event, newSession) => {
+      session = newSession || null;
+
       if (
         event === "SIGNED_IN" ||
         event === "SIGNED_OUT" ||
-        event === "USER_UPDATED"
+        event === "USER_UPDATED" ||
+        event === "TOKEN_REFRESHED"
       ) {
-        session = newSession;
-
-        // Odświeżenie poza callbackiem Supabase.
+        // Nie wykonujemy zapytań Supabase bezpośrednio w callbacku.
+        // Odkładamy odświeżenie, żeby uniknąć blokady auth.
         setTimeout(() => {
           refreshApp();
         }, 0);
       }
     });
   }
+
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    console.error("Session error:", error);
+  }
+
+  session = data?.session || session || null;
+
+  await refreshApp();
 }
 
 // ==========================================
